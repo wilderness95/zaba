@@ -1,0 +1,43 @@
+# Zaba – étrendtervező és „hűtő-kiürítő” app
+
+A specifikáció: `docs/app-prompt.md`. A fejlesztési terv és az MVP-lépések: `docs/plan.md`.
+A seed formátuma és a generáló prompt: `docs/seed-prompt.md`. Expo-specifikus szabályok: `AGENTS.md`.
+
+## Stack
+- Expo SDK 58, React Native 0.88, React 19, TypeScript 6 (strict, `noUncheckedIndexedAccess`)
+- Expo Router (a route-ok a `src/app/` alatt vannak), React Native Paper (MD3), `@expo/vector-icons`
+- expo-sqlite + Drizzle ORM (sync API), migrációk drizzle-kittel
+- Jest (`jest-expo` preset)
+- Nincs AI- vagy LLM-hívás. A tervező szabályalapú, és a `MealPlanner` interfész mögött cserélhető.
+
+## Parancsok
+- `npm run web`: a dev szerver weben (port 8081)
+- `npm run typecheck`, `npm test`
+- `npm run db:generate`: a `src/db/schema.ts` módosítása után új migrációt generál (`src/db/migrations/`)
+- `npx expo install <pkg>`: mindig ezzel telepíts Expo/RN csomagot (SDK-kompatibilis verziót választ)
+- `npx expo-doctor`: függőség-ellenőrzés
+
+## Mappastruktúra
+- `src/app/`: csak képernyők és layoutok
+- `src/domain/`: tiszta TypeScript (típusok, egységek, tervező, szövegfeldolgozó). React- és DB-import TILOS, unit-tesztelt.
+- `src/db/`: séma, kliens (`initDb` / `getDb`), migrációk, repository-k
+- `src/seed/`: a seed betöltő és validátor. Az adatok a gyökér `seed/*.json` fájljaiban vannak.
+- `src/ui/`: közös komponensek, téma
+- A tesztek a modul melletti `__tests__/*.test.ts` fájlokban vannak.
+
+## Fontos döntések, buktatók
+- **Az adatbázis megnyitása aszinkron:** `initDb()` (a `DbGate` hívja induláskor), utána bárhol `getDb()`.
+  Weben a szinkron megnyitás hibát dob, mert a SQLite worker még nem töltődött be.
+- **A web SharedArrayBuffert igényel**, ehhez COOP/COEP fejlécek kellenek. A `metro.config.js` minden dev
+  szerver válaszra rárakja őket (az `enhanceMiddleware` nem elég, mert a HTML-t korábban szolgálja ki az Expo).
+  Éles webes hostingnál ugyanezeket a fejléceket a szervernek kell küldenie.
+- **Seed:** a `seed/*.json` módosítása után emeld a `SEED_VERSION`-t (`src/seed/data.ts`). A seed sorok
+  `source = 'seed'` jelölést kapnak, és az újratöltés csak ezeket frissíti. A `source = 'user'` sorokhoz nem nyúl.
+  A `validateSeed` teszt a hivatkozásokat és a mértékegységeket ellenőrzi.
+- Mennyiségek: minden alapanyagnak van `default_unit`-ja (g / ml / db), és az átváltás `unit_weight_g` /
+  `density` alapján történik (`src/domain/units.ts`).
+- Ha a séma JSON mezői tömbök, Drizzle `mode: 'json'` oszlopokban tárolódnak.
+
+## Konvenciók
+- A UI-szövegek magyarul, a kód, a változónevek és a kommentek angolul.
+- Minden MVP-lépés végén fusson le a typecheck, a tesztek és a webes indítás, majd egy commit.

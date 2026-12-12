@@ -1,0 +1,135 @@
+[
+  {
+    "id": "csirkes-tortilla",
+    "name": "Csirkés tortilla tejfölös öntettel",
+    "servings": 2, "active_minutes": 25, "total_minutes": 25,
+    "equipment": ["stovetop"], "meal_types": ["lunch", "dinner"], "tags": ["mexikói", "gyors"], "diet_flags": [],
+    "leftover_friendly": false, "max_leftover_days": null,
+    "steps": ["A csirkemellet csíkokra vágjuk, fűszerezzük és olajon megpirítjuk.", "A paprikát és a hagymát csíkozzuk, a hússal együtt puhára pirítjuk.", "A tortillát serpenyőben átmelegítjük.", "Megtöltjük a hússal, a sajttal és a tejföllel, majd feltekerjük."],
+    "ingredients": [
+      { "ingredient_id": "tortilla", "qty": 4, "unit": "db" },
+      { "ingredient_id": "csirkemell", "qty": 300, "unit": "g" },
+      { "ingredient_id": "paprika", "qty": 1, "unit": "db" },
+      { "ingredient_id": "voroshagyma", "qty": 1, "unit": "db" },
+      { "ingredient_id": "tejfol", "qty": 100, "unit": "g" },
+      { "substitution_group": "sajt", "qty": 60, "unit": "g", "optional": true },
+      { "ingredient_id": "fuszerkeverek-mexikoi", "qty": 10, "unit": "g" },
+      { "ingredient_id": "olaj", "qty": 15, "unit": "ml" }
+    ]
+  },
+  {
+    "id": "rakott-krumpli",
+    "name": "Rakott krumpli",
+    "servings": 4, "active_minutes": 30, "total_minutes": 75,
+    "equipment": ["oven", "stovetop"], "meal_types": ["lunch", "dinner"], "tags": ["magyaros", "sütőben"], "diet_flags": [],
+    "leftover_friendly": true, "max_leftover_days": 2,
+    "steps": ["A krumplit héjában megfőzzük, a tojásokat keményre főzzük.", "Meghámozzuk és felkarikázzuk őket, a kolbászt is felkarikázzuk.", "Kivajazott tálba rétegezzük a krumplit, a tojást és a kolbászt, minden réteget tejföllel kenünk.", "A tetejére tejföl kerül, 180 °C-on 35–40 percig sütjük."],
+    "ingredients": [
+      { "ingredient_id": "burgonya", "qty": 1000, "unit": "g" },
+      { "ingredient_id": "tojas", "qty": 4, "unit": "db" },
+      { "ingredient_id": "kolbasz", "qty": 150, "unit": "g" },
+      { "ingredient_id": "tejfol", "qty": 330, "unit": "g" },
+      { "ingredient_id": "vaj", "qty": 15, "unit": "g" },
+      { "ingredient_id": "so", "qty": 5, "unit": "g" }
+    ]
+  },
+  {
+    "id": "bolognai",
+    "name": "Bolognai spagetti",
+    "servings": 4, "active_minutes": 25, "total_minutes": 40,
+    "equipment": ["stovetop"], "meal_types": ["lunch", "dinner"], "tags": ["olasz"], "diet_flags": [],
+    "leftover_friendly": true, "max_leftover_days": 2,
+    "steps": ["A hagymát és a fokhagymát olajon megdinszteljük, hozzáadjuk a darált húst, és kifehéredésig pirítjuk.", "A reszelt répát és a passatát hozzáadjuk, oregánóval, sóval és borssal fűszerezzük, 20 percig főzzük.", "Közben kifőzzük a tésztát.", "Reszelt sajttal tálaljuk."],
+    "ingredients": [
+      { "ingredient_id": "teszta", "qty": 400, "unit": "g" },
+      { "ingredient_id": "daralt-sertes", "qty": 500, "unit": "g" },
+      { "ingredient_id": "paradicsom-passata", "qty": 500, "unit": "g" },
+      { "ingredient_id": "voroshagyma", "qty": 1, "unit": "db" },
+      { "ingredient_id": "fokhagyma", "qty": 2, "unit": "db" },
+      { "ingredient_id": "repa", "qty": 100, "unit": "g", "optional": true },
+      { "ingredient_id": "oregano", "qty": 2, "unit": "g" },
+      { "substitution_group": "sajt", "qty": 60, "unit": "g", "optional": true },
+      { "ingredient_id": "olaj", "qty": 15, "unit": "ml" }
+    ]
+  },
+  {
+    "id": "zoldseges-frittata",
+    "name": "Maradékmentő zöldséges frittata",
+    "servings": 2, "active_minutes": 20, "total_minutes": 30,
+    "equipment": ["oven", "stovetop"], "meal_types": ["breakfast", "lunch", "dinner"], "tags": ["maradékfelhasználó", "gyors"], "diet_flags": ["vegetarian"],
+    "leftover_friendly": false, "max_leftover_days": null,
+    "steps": ["A zöldséget felkockázzuk, és sütőben is használható serpenyőben olajon megpirítjuk.", "A tojásokat a tejföllel, sóval és borssal elhabarjuk, és a zöldségre öntjük.", "Megszórjuk sajttal, majd 180 °C-on 10–12 percig sütjük."],
+    "ingredients": [
+      { "ingredient_id": "tojas", "qty": 5, "unit": "db" },
+      { "substitution_group": "zoldseg-mix", "qty": 300, "unit": "g" },
+      { "substitution_group": "tejtermek-kremes", "qty": 50, "unit": "g", "optional": true },
+      { "substitution_group": "sajt", "qty": 50, "unit": "g", "optional": true },
+      { "ingredient_id": "olaj", "qty": 10, "unit": "ml" },
+      { "ingredient_id": "so", "qty": 3, "unit": "g" }
+    ]
+  },
+  {
+    "id": "sult-rizs",
+    "name": "Pirított rizs tojással és zöldséggel",
+    "servings": 2, "active_minutes": 20, "total_minutes": 20,
+    "equipment": ["stovetop"], "meal_types": ["lunch", "dinner"], "tags": ["ázsiai", "maradékfelhasználó", "gyors"], "diet_flags": [],
+    "leftover_friendly": false, "max_leftover_days": null,
+    "steps": ["A rizst megfőzzük (vagy maradék főtt rizst használunk).", "A zöldséget és a húst apróra vágjuk, és nagy lángon olajon megpirítjuk.", "Hozzáadjuk a rizst, majd a felvert tojást, és együtt pirítjuk."],
+    "ingredients": [
+      { "ingredient_id": "rizs", "qty": 150, "unit": "g" },
+      { "ingredient_id": "tojas", "qty": 2, "unit": "db" },
+      { "substitution_group": "zoldseg-mix", "qty": 250, "unit": "g" },
+      { "substitution_group": "feherje", "qty": 150, "unit": "g", "optional": true },
+      { "ingredient_id": "olaj", "qty": 20, "unit": "ml" }
+    ]
+  },
+  {
+    "id": "paprikas-csirke",
+    "name": "Paprikás csirke galuskával",
+    "servings": 4, "active_minutes": 40, "total_minutes": 55,
+    "equipment": ["stovetop"], "meal_types": ["lunch", "dinner"], "tags": ["magyaros"], "diet_flags": [],
+    "leftover_friendly": true, "max_leftover_days": 2,
+    "steps": ["A hagymát olajon megdinszteljük, levesszük a tűzről, és megszórjuk pirospaprikával.", "Hozzáadjuk a felkockázott csirkét, a paprikát és a paradicsomot, kevés vízzel 30 percig főzzük.", "A lisztből, a tojásból, vízből és sóból galuskát szaggatunk forró, sós vízbe.", "A tejfölt kevés liszttel elkeverjük, behabarjuk vele a pörköltet, és összeforraljuk."],
+    "ingredients": [
+      { "ingredient_id": "csirkemell", "qty": 600, "unit": "g" },
+      { "ingredient_id": "voroshagyma", "qty": 2, "unit": "db" },
+      { "ingredient_id": "paprika", "qty": 1, "unit": "db" },
+      { "ingredient_id": "paradicsom", "qty": 1, "unit": "db" },
+      { "ingredient_id": "pirospaprika", "qty": 10, "unit": "g" },
+      { "ingredient_id": "tejfol", "qty": 200, "unit": "g" },
+      { "ingredient_id": "liszt", "qty": 350, "unit": "g" },
+      { "ingredient_id": "tojas", "qty": 2, "unit": "db" },
+      { "ingredient_id": "olaj", "qty": 30, "unit": "ml" },
+      { "ingredient_id": "so", "qty": 8, "unit": "g" }
+    ]
+  },
+  {
+    "id": "zabkasa-almas",
+    "name": "Almás-fahéjas zabkása",
+    "servings": 2, "active_minutes": 10, "total_minutes": 10,
+    "equipment": ["stovetop"], "meal_types": ["breakfast"], "tags": ["reggeli", "gyors"], "diet_flags": ["vegetarian"],
+    "leftover_friendly": false, "max_leftover_days": null,
+    "steps": ["A zabpelyhet a tejjel felforraljuk, és 5 percig főzzük.", "A reszelt almát és a cukrot belekeverjük."],
+    "ingredients": [
+      { "ingredient_id": "zabpehely", "qty": 100, "unit": "g" },
+      { "ingredient_id": "tej", "qty": 400, "unit": "ml" },
+      { "ingredient_id": "alma", "qty": 1, "unit": "db" },
+      { "ingredient_id": "cukor", "qty": 10, "unit": "g", "optional": true }
+    ]
+  },
+  {
+    "id": "sonkas-melegszendvics",
+    "name": "Sonkás-sajtos melegszendvics airfryerben",
+    "servings": 2, "active_minutes": 10, "total_minutes": 15,
+    "equipment": ["airfryer"], "meal_types": ["breakfast", "dinner", "snack"], "tags": ["gyors", "maradékfelhasználó"], "diet_flags": [],
+    "leftover_friendly": false, "max_leftover_days": null,
+    "steps": ["A kenyérszeleteket vékonyan megkenjük tejföllel.", "Rátesszük a sonkát, a paradicsomkarikát és a sajtot.", "Airfryerben 180 °C-on 6–8 percig sütjük."],
+    "ingredients": [
+      { "ingredient_id": "kenyer", "qty": 160, "unit": "g" },
+      { "substitution_group": "feherje", "qty": 80, "unit": "g" },
+      { "substitution_group": "sajt", "qty": 60, "unit": "g" },
+      { "ingredient_id": "paradicsom", "qty": 1, "unit": "db", "optional": true },
+      { "substitution_group": "tejtermek-kremes", "qty": 30, "unit": "g", "optional": true }
+    ]
+  }
+]

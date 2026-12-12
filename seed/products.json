@@ -1,0 +1,5 @@
+[
+  { "id": "p-tejfol-330", "ingredient_id": "tejfol", "name": "Tejföl 20% 330 g", "package_qty": 330, "unit": "g", "price_huf": 529, "kcal_per_100": 206, "protein": 2.7, "carbs": 3.5, "fat": 20, "barcode": null, "favorite": true },
+  { "id": "p-tortilla-6", "ingredient_id": "tortilla", "name": "Tortilla lap 6 db", "package_qty": 6, "unit": "db", "price_huf": 699, "kcal_per_100": 300, "protein": 8, "carbs": 50, "fat": 7, "barcode": null, "favorite": true },
+  { "id": "p-trappista-250", "ingredient_id": "trappista", "name": "Trappista sajt 250 g", "package_qty": 250, "unit": "g", "price_huf": 1099, "kcal_per_100": 340, "protein": 26, "carbs": 1, "fat": 26, "barcode": null, "favorite": true }
+]
