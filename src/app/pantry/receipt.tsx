@@ -1,4 +1,3 @@
-import * as ImagePicker from 'expo-image-picker';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
@@ -9,6 +8,7 @@ import { listIngredients, type Ingredient } from '@/db/repositories/ingredientRe
 import { todayIso } from '@/domain/dates';
 import { parseReceipt } from '@/domain/receiptParse';
 import { OCR_UNAVAILABLE_MESSAGE, ocrAvailable, OcrUnavailableError, recognizeText } from '@/services/ocr';
+import { ImagePermissionError, pickImage } from '@/services/imagePicker';
 import { addFreshItems } from '@/services/pantryService';
 import { ParsedReviewList, toReviewRows, validRows, type ReviewRow } from '@/ui/ParsedReviewList';
 
@@ -27,16 +27,13 @@ export default function PantryReceiptScreen() {
 
   const pick = async (camera: boolean) => {
     setError(null);
-    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
-    if (camera) {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) {
-        setError('A fotózáshoz engedélyezd a kamerát.');
-        return;
-      }
+    let uri: string | null;
+    try {
+      uri = await pickImage(camera);
+    } catch (e) {
+      setError(e instanceof ImagePermissionError ? e.message : 'Nem sikerült megnyitni a képet.');
+      return;
     }
-    const res = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
-    const uri = res.canceled ? null : res.assets[0]?.uri;
     if (!uri) return;
     setImageUri(uri);
     setRows(null);

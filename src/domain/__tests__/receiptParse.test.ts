@@ -52,6 +52,12 @@ describe('OCR noise', () => {
     const [line] = parseReceipt('TEJFÖL 202 330G coo 529', items);
     expect(line).toMatchObject({ ingredientId: 'tejfol', qty: 330, priceHuf: 529 });
   });
+
+  it('reads a misread gram sign and dashes', () => {
+    const lines = parseReceipt('TEJFÖL 20X 3306 cso — 529\nTRAPPISTA SAJT 2506 Co — 1099', items);
+    expect(lines[0]).toMatchObject({ ingredientId: 'tejfol', qty: 330, priceHuf: 529 });
+    expect(lines[1]).toMatchObject({ ingredientId: 'trappista', qty: 250, priceHuf: 1099 });
+  });
 });
 
 describe('rowsFromBoxes', () => {

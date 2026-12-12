@@ -65,8 +65,10 @@ describe('RuleBasedPlanner', () => {
   });
 
   it('only uses vegetarian recipes for a vegetarian household', () => {
-    const result = planner.plan(seedInput({ settings: { diets: ['vegetarian'], mealTypes: ['breakfast', 'lunch'] }, days: 3 }));
-    const vegetarian = new Set(['zoldseges-frittata', 'zabkasa-almas']);
+    const input = seedInput({ settings: { diets: ['vegetarian'], mealTypes: ['breakfast', 'lunch'] }, days: 3 });
+    const vegetarian = new Set(input.recipes.filter((r) => r.dietFlags.includes('vegetarian')).map((r) => r.id));
+    const result = planner.plan(input);
+    expect(result.meals.length).toBeGreaterThan(0);
     for (const m of result.meals) expect(vegetarian.has(m.recipeId)).toBe(true);
   });
 

@@ -52,7 +52,7 @@ function stripTail(line: string): { text: string; price: number | null } {
   let price: number | null = null;
   while (tokens.length > 1) {
     const last = tokens[tokens.length - 1]!;
-    if (/^(ft|huf|-?)$/i.test(last) || /^[a-e][0o]{0,2}$/i.test(last) || /^[*#]+$/.test(last)) {
+    if (/^(ft|huf|[-–—_=]*)$/i.test(last) || /^[a-e][0os]{0,2}$/i.test(last) || /^[*#|]+$/.test(last)) {
       tokens.pop();
       continue;
     }
@@ -73,6 +73,17 @@ function stripTail(line: string): { text: string; price: number | null } {
     break;
   }
   return { text: tokens.join(' '), price };
+}
+
+/**
+ * OCR often reads a glued gram sign as a digit: "330G" -> "3306", "250G" -> "2509".
+ * A trailing 3–5 digit number ending in 6/9 whose front part is a round package size
+ * (divisible by 5) is read as grams.
+ */
+export function fixOcrUnits(text: string): string {
+  return text.replace(/(^|\s)(\d{2,4})[69](?=$)/, (m, pre: string, base: string) =>
+    Number(base) % 5 === 0 ? `${pre}${base} g` : m,
+  );
 }
 
 /**
@@ -110,8 +121,8 @@ export function parseReceipt<T extends ParseIngredient>(text: string, items: T[]
     // Needs at least 3 letters to be a product name.
     if ((norm.match(/[a-z]/g) ?? []).length < 3) continue;
 
-    const { text: itemText, price } = stripTail(line);
-    const parsed = parseLine(itemText, items);
+    const { text: tailless, price } = stripTail(line);
+    const parsed = parseLine(fixOcrUnits(tailless), items);
     out.push({ ...parsed, raw: line, priceHuf: price });
   }
   return out;

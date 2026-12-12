@@ -58,6 +58,11 @@ describe('parseIngredientText', () => {
     expect(one('1 l bio tej')).toMatchObject({ ingredientId: 'tej', qty: 1000 });
   });
 
+  it('falls back to one package for implausible amounts', () => {
+    const tejfol = byId.get('tejfol')!;
+    expect(one('tejföl 99999 g')).toMatchObject({ qty: tejfol.typicalPackageQty, qtyGuessed: true });
+  });
+
   it('keeps unknown items for review', () => {
     expect(one('2 db avokádó')).toMatchObject({ ingredientId: null, name: 'avokádó', qty: 2, unit: 'db' });
   });

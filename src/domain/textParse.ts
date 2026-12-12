@@ -133,7 +133,8 @@ export function parseLine<T extends ParseIngredient>(raw: string, items: T[]): P
   // Separate glued numbers and units: "500g" -> "500 g", "2x" -> "2".
   const prepared = raw
     .replace(/(\d)([a-zA-Záéíóöőúüű])/g, '$1 $2')
-    .replace(/\b(\d+(?:[.,]\d+)?)\s*x\b/gi, '$1')
+    // "2x tortilla" / "2 x tortilla": a count only at the start (mid-line "20X" is usually a misread "20%").
+    .replace(/^(\d{1,2})\s*x\b/i, '$1')
     .replace(/\s+/g, ' ')
     .trim();
   const tokens = prepared.split(' ');
@@ -199,6 +200,12 @@ export function parseLine<T extends ParseIngredient>(raw: string, items: T[]): P
   } else {
     qty = convertQty(amount * unitInfo.factor, unitInfo.unit, ing.defaultUnit, ing);
     if (qty === null) guessed = true;
+  }
+  // Implausible amounts (typos, OCR noise) fall back to one package and get flagged.
+  const usual = ing.typicalPackageQty ?? (ing.defaultUnit === 'db' ? 10 : 1000);
+  if (qty !== null && qty > usual * 20) {
+    qty = ing.defaultUnit === 'db' ? 1 : ing.typicalPackageQty;
+    guessed = true;
   }
   if (qty !== null) qty = Math.round(qty * 100) / 100;
   return { raw, name, ingredientId: ing.id, qty, unit: ing.defaultUnit, qtyGuessed: guessed };

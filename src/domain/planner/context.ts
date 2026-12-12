@@ -12,7 +12,7 @@ import type {
 } from './types';
 
 export const DEFAULT_WEIGHTS: PlannerWeights = {
-  waste: 5,
+  waste: 8,
   purchase: 1,
   purchaseItem: 150,
   urgencyBonus: 0.5,

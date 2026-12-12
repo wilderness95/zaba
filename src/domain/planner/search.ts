@@ -67,14 +67,44 @@ function dedupe<T extends { state: State }>(items: T[]): T[] {
   });
 }
 
-/** Replays a list of choices from the start. Null if any becomes infeasible. */
-function replay(ctx: PlannerContext, prefix: State, fromSlot: number, choices: Choice[]): State | null {
-  let s: State | null = prefix;
+/**
+ * Replays a list of choices from `fromSlot`. A later choice that became infeasible (typically a
+ * leftover whose dish was replaced) is repaired greedily with the best feasible choice of that
+ * slot; the changed slot itself is never repaired. Returns the end state and the choices used.
+ */
+function replay(
+  ctx: PlannerContext,
+  prefix: State,
+  fromSlot: number,
+  choices: Choice[],
+  choiceCache: Choice[][],
+): { state: State; choices: Choice[] } | null {
+  let s: State = prefix;
+  const used = choices.slice();
   for (let i = fromSlot; i < ctx.slots.length; i++) {
-    s = applyChoice(ctx, s, ctx.slots[i]!, choices[i]!);
-    if (!s) return null;
+    const slot = ctx.slots[i]!;
+    let next = applyChoice(ctx, s, slot, used[i]!);
+    if (!next && i > fromSlot) {
+      let bestRank = Infinity;
+      for (const alt of choiceCache[i]!) {
+        const cand = applyChoice(ctx, s, slot, alt);
+        if (!cand) continue;
+        const rank = searchScore(ctx, cand);
+        if (rank < bestRank) {
+          bestRank = rank;
+          next = cand;
+          used[i] = alt;
+        }
+      }
+      if (!next) {
+        next = applyChoice(ctx, s, slot, { kind: 'skip' });
+        used[i] = { kind: 'skip' };
+      }
+    }
+    if (!next) return null;
+    s = next;
   }
-  return s;
+  return { state: s, choices: used };
 }
 
 function prefixStates(ctx: PlannerContext, choices: Choice[]): State[] {
@@ -96,17 +126,20 @@ function improve(ctx: PlannerContext, start: FinalEvaluation, choiceCache: Choic
   let improved = true;
 
   const tryCandidate = (candidate: Choice[], fromSlot: number): boolean => {
-    const end = replay(ctx, prefixes[fromSlot]!, fromSlot, candidate);
+    const end = replay(ctx, prefixes[fromSlot]!, fromSlot, candidate, choiceCache);
     if (!end) return false;
-    const evaluation = finalize(ctx, end);
+    const evaluation = finalize(ctx, end.state);
     if (evaluation.score < best.score - 1e-6) {
       best = evaluation;
-      choices = candidate;
+      choices = end.choices;
       prefixes = prefixStates(ctx, choices);
       return true;
     }
     return false;
   };
+
+  const movable = (i: number) => !ctx.fixedBySlot.has(i) && !ctx.blockedSlots.has(i);
+  const isMain = (i: number) => ctx.slots[i]!.mealType === 'lunch' || ctx.slots[i]!.mealType === 'dinner';
 
   while (improved && now() < deadline) {
     improved = false;
@@ -133,6 +166,28 @@ function improve(ctx: PlannerContext, start: FinalEvaluation, choiceCache: Choic
         candidate[i] = b;
         candidate[j] = a;
         if (tryCandidate(candidate, i)) improved = true;
+      }
+    }
+    // Compound move: cook a double portion in slot i and eat the leftover in a later main slot j.
+    // Single-slot moves cannot find these, because each half alone is worse.
+    for (let i = 0; i < ctx.slots.length && now() < deadline; i++) {
+      if (!movable(i) || !isMain(i)) continue;
+      for (const alt of choiceCache[i]!) {
+        if (now() >= deadline) break;
+        if (alt.kind !== 'cook' || alt.cookServings <= ctx.portions || sameChoice(alt, choices[i]!)) continue;
+        const recipe = ctx.recipeById.get(alt.recipeId);
+        const maxDays = recipe?.maxLeftoverDays ?? 1;
+        for (let j = i + 1; j < ctx.slots.length && now() < deadline; j++) {
+          if (ctx.slots[j]!.day - ctx.slots[i]!.day > maxDays) break;
+          if (!movable(j) || !isMain(j) || choices[j]!.kind === 'leftover') continue;
+          const candidate = choices.slice();
+          candidate[i] = alt;
+          candidate[j] = { kind: 'leftover' };
+          if (tryCandidate(candidate, i)) {
+            improved = true;
+            break;
+          }
+        }
       }
     }
   }
