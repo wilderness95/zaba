@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Card, Chip, List, Text } from 'react-native-paper';
 
@@ -10,13 +10,18 @@ import { getRecipeDetail } from '@/db/repositories/recipeRepo';
 import { formatShortDate } from '@/domain/dates';
 import { formatCookingQty, formatHuf, formatNumber } from '@/domain/format';
 import { MEAL_LABELS } from '@/ui/labels';
+import { MealActions } from '@/ui/MealActions';
 import { Placeholder } from '@/ui/Placeholder';
 
 export default function RecipeScreen() {
   const { id, mealId } = useLocalSearchParams<{ id: string; mealId?: string }>();
   const db = getDb();
-  const recipe = useMemo(() => getRecipeDetail(db, id), [db, id]);
-  const meal = useMemo(() => (mealId ? getPlannedMeal(db, mealId) : undefined), [db, mealId]);
+  const [version, setVersion] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const meal = useMemo(() => (mealId ? getPlannedMeal(db, mealId) : undefined), [db, mealId, version]);
+  // After "Csere" the meal points to another recipe.
+  const recipeId = meal?.recipeId ?? id;
+  const recipe = useMemo(() => getRecipeDetail(db, recipeId), [db, recipeId]);
   const names = useMemo(() => new Map(listIngredients(db).map((i) => [i.id, i.name])), [db]);
   const source = useMemo(() => (meal?.isLeftoverOf ? getPlannedMeal(db, meal.isLeftoverOf) : undefined), [db, meal]);
 
@@ -57,6 +62,7 @@ export default function RecipeScreen() {
                 </Text>
               )
             )}
+            <MealActions meal={meal} onChanged={() => setVersion((v) => v + 1)} />
             {meal.details && (
               <Text style={styles.muted}>
                 {meal.details.kcalPerPortion ? `${Math.round(meal.details.kcalPerPortion)} kcal/adag · ` : ''}

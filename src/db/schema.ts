@@ -147,6 +147,8 @@ export const plannedMeals = sqliteTable('planned_meals', {
   status: text('status', { enum: ['planned', 'cooked', 'skipped'] }).notNull().default('planned'),
   /** Cooked portions (0 for a leftover meal). */
   cookServings: real('cook_servings').notNull().default(0),
+  /** Portions of this cooked dish still left over (eaten by later leftover meals). */
+  leftoverServings: real('leftover_servings').notNull().default(0),
   /** Planner output for display: ingredients used, kcal, cost, minutes. */
   details: text('details', { mode: 'json' }).$type<PlannedMealDetails>(),
   ...timestamps,

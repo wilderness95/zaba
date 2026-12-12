@@ -65,6 +65,7 @@ export interface PlannerContext {
   /** Day index of the mid-period shopping trip, or null. */
   midShopDay: number | null;
   fixedBySlot: Map<number, FixedMeal>;
+  blockedSlots: Set<number>;
   /** Recipes allowed by meal type, equipment, diet and exclusions, per meal type. */
   candidatesByMealType: Map<MealType, PlannerRecipe[]>;
   priceOf(ingredientId: string): number;
@@ -161,6 +162,13 @@ export function buildContext(input: PlanInput): PlannerContext {
     if (slot) fixedBySlot.set(slot.index, f);
   }
 
+  const blockedSlots = new Set<number>();
+  for (const b of input.blockedSlots ?? []) {
+    const day = diffDays(input.startDate, b.date);
+    const slot = slots.find((s) => s.day === day && s.mealType === b.mealType);
+    if (slot) blockedSlots.add(slot.index);
+  }
+
   const equipment = new Set<string>(settings.equipment);
   const vegetarian = settings.diets.includes('vegetarian');
   const allowedRecipe = (r: PlannerRecipe) => {
@@ -199,6 +207,7 @@ export function buildContext(input: PlanInput): PlannerContext {
     excluded,
     midShopDay,
     fixedBySlot,
+    blockedSlots,
     candidatesByMealType,
     priceOf,
     packageFor,

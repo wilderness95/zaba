@@ -64,6 +64,18 @@ export interface FixedMeal {
   cookServings: number;
 }
 
+/** A dish already cooked whose leftovers can be eaten in the plan. */
+export interface PreparedDish {
+  /** Id of the meal that produced it (used as leftoverOf reference: "ext:<sourceId>"). */
+  sourceId: string;
+  recipeId: string;
+  servings: number;
+  /** Last day it can be eaten. */
+  expiresOn: string;
+  kcalPerPortion: number | null;
+  costPerPortion: number;
+}
+
 export interface PlannerWeights {
   /** Per forint of food that spoils or is left over. */
   waste: number;
@@ -99,6 +111,10 @@ export interface PlanInput {
   products: PlannerProduct[];
   pantry: PlannerPantryLot[];
   fixedMeals?: FixedMeal[];
+  /** Slots already taken (cooked or skipped meals): left empty without penalty. */
+  blockedSlots?: { date: string; mealType: MealType }[];
+  /** Leftovers already in the fridge. */
+  dishes?: PreparedDish[];
   weights?: Partial<PlannerWeights>;
   beamWidth?: number;
   /** Time budget of the local improvement phase. */

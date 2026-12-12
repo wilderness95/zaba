@@ -1,7 +1,57 @@
 [
-  { "id": "sajt", "name": "Bármilyen sajt", "ingredient_ids": ["trappista", "mozzarella"] },
-  { "id": "feherje", "name": "Hús vagy felvágott", "ingredient_ids": ["csirkemell", "daralt-sertes", "sonka", "kolbasz"] },
-  { "id": "zoldseg-mix", "name": "Maradék zöldség", "ingredient_ids": ["paprika", "cukkini", "brokkoli", "spenot", "repa", "kukorica-konzerv", "paradicsom"] },
-  { "id": "koret", "name": "Köret (rizs vagy tészta)", "ingredient_ids": ["rizs", "teszta"] },
-  { "id": "tejtermek-kremes", "name": "Tejföl vagy joghurt", "ingredient_ids": ["tejfol", "joghurt"] }
+  {
+    "id": "sajt",
+    "name": "Bármilyen sajt",
+    "ingredient_ids": [
+      "trappista",
+      "mozzarella"
+    ]
+  },
+  {
+    "id": "feherje",
+    "name": "Hús vagy felvágott",
+    "ingredient_ids": [
+      "csirkemell",
+      "daralt-sertes",
+      "sonka",
+      "kolbasz"
+    ]
+  },
+  {
+    "id": "zoldseg-mix",
+    "name": "Maradék zöldség",
+    "ingredient_ids": [
+      "paprika",
+      "cukkini",
+      "brokkoli",
+      "spenot",
+      "repa",
+      "kukorica-konzerv",
+      "paradicsom"
+    ]
+  },
+  {
+    "id": "koret",
+    "name": "Köret (rizs vagy tészta)",
+    "ingredient_ids": [
+      "rizs",
+      "teszta"
+    ]
+  },
+  {
+    "id": "tejtermek-kremes",
+    "name": "Tejföl vagy joghurt",
+    "ingredient_ids": [
+      "tejfol",
+      "joghurt"
+    ]
+  },
+  {
+    "id": "szendvicsfeltet",
+    "name": "Felvágott",
+    "ingredient_ids": [
+      "sonka",
+      "kolbasz"
+    ]
+  }
 ]

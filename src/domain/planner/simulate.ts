@@ -7,7 +7,9 @@ import type { PlannedMealResult, PlannerRecipe, PlannerRecipeLine, UsedIngredien
 export type Choice =
   | { kind: 'cook'; recipeId: string; cookServings: number }
   | { kind: 'leftover' }
-  | { kind: 'skip' };
+  | { kind: 'skip' }
+  /** Slot already taken outside the planner (cooked/skipped meal). */
+  | { kind: 'blocked' };
 
 export interface Lot {
   ingredientId: string;
@@ -78,11 +80,24 @@ export function initialState(ctx: PlannerContext): { state: State; warnings: str
     if (qty <= EPS) continue;
     lots.push({ ingredientId: ing.id, qty, expiresDay, opened: p.opened, infinite: false, source: 'pantry' });
   }
+  const dishes: Dish[] = [];
+  for (const d of ctx.input.dishes ?? []) {
+    const expiresDay = diffDays(ctx.input.startDate, d.expiresOn);
+    if (expiresDay < 0 || d.servings <= EPS) continue;
+    dishes.push({
+      key: `ext:${d.sourceId}`,
+      recipeId: d.recipeId,
+      servings: d.servings,
+      expiresDay,
+      kcalPerPortion: d.kcalPerPortion,
+      costPerPortion: d.costPerPortion,
+    });
+  }
   return {
     state: {
       currentDay: 0,
       lots,
-      dishes: [],
+      dishes,
       meals: [],
       purchases: [],
       waste: [],
@@ -271,6 +286,11 @@ export function applyChoice(ctx: PlannerContext, prev: State, slot: Slot, choice
   advanceTo(ctx, s, slot.day);
   const day = slot.day;
   const key = `m${slot.index}`;
+
+  if (choice.kind === 'blocked') {
+    s.choices.push(choice);
+    return s;
+  }
 
   if (choice.kind === 'skip') {
     s.score += ctx.weights.skip;

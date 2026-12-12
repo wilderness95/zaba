@@ -36,7 +36,7 @@ export class RuleBasedPlanner implements MealPlanner {
       }
     }
 
-    const emptySlots = ctx.slots.length - s.meals.length;
+    const emptySlots = ctx.slots.length - ctx.blockedSlots.size - s.meals.length;
     const warnings = [...initialWarnings, ...best.warnings];
     if (emptySlots > 0 && !warnings.some((w) => w.includes('nem találtam'))) {
       warnings.push(`${emptySlots} étkezéshez nem találtam megfelelő receptet.`);

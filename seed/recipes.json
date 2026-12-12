@@ -126,7 +126,7 @@
     "steps": ["A kenyérszeleteket vékonyan megkenjük tejföllel.", "Rátesszük a sonkát, a paradicsomkarikát és a sajtot.", "Airfryerben 180 °C-on 6–8 percig sütjük."],
     "ingredients": [
       { "ingredient_id": "kenyer", "qty": 160, "unit": "g" },
-      { "substitution_group": "feherje", "qty": 80, "unit": "g" },
+      { "substitution_group": "szendvicsfeltet", "qty": 80, "unit": "g" },
       { "substitution_group": "sajt", "qty": 60, "unit": "g" },
       { "ingredient_id": "paradicsom", "qty": 1, "unit": "db", "optional": true },
       { "substitution_group": "tejtermek-kremes", "qty": 30, "unit": "g", "optional": true }

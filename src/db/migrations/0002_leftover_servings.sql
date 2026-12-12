@@ -1,0 +1,1 @@
+ALTER TABLE `planned_meals` ADD `leftover_servings` real DEFAULT 0 NOT NULL;

@@ -96,3 +96,25 @@ describe('RuleBasedPlanner', () => {
     expect(a.meals.map((m) => m.recipeId)).toEqual(b.meals.map((m) => m.recipeId));
   });
 });
+
+describe('replanning inputs', () => {
+  it('leaves blocked slots empty without penalty', () => {
+    const input = seedInput({ days: 2 });
+    input.blockedSlots = [{ date: '2026-12-14', mealType: 'lunch' }];
+    const result = planner.plan(input);
+    expect(result.meals.find((m) => m.date === '2026-12-14' && m.mealType === 'lunch')).toBeUndefined();
+    expect(result.meals).toHaveLength(3);
+    expect(result.summary.warnings.join(' ')).not.toContain('nem találtam');
+  });
+
+  it('eats leftovers that are already in the fridge', () => {
+    const input = seedInput({ days: 2 });
+    input.dishes = [
+      { sourceId: 'abc', recipeId: 'bolognai', servings: 2, expiresOn: '2026-12-15', kcalPerPortion: 700, costPerPortion: 600 },
+    ];
+    const result = planner.plan(input);
+    const leftover = result.meals.find((m) => m.isLeftover);
+    expect(leftover?.leftoverOfKey).toBe('ext:abc');
+    expect(leftover?.recipeId).toBe('bolognai');
+  });
+});

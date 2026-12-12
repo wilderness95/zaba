@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, gt } from 'drizzle-orm';
 
 import type { PlanResult, PlanSummary } from '@/domain/planner/types';
 import type { MealType } from '@/domain/types';
@@ -11,6 +11,7 @@ export type PlannedMeal = typeof plannedMeals.$inferSelect;
 
 export interface PlannedMealRow extends PlannedMeal {
   recipeName: string;
+  maxLeftoverDays?: number | null;
 }
 
 export interface ShoppingRow {
@@ -116,12 +117,16 @@ export function savePlan(
     for (const m of args.keepMeals ?? []) {
       tx.update(plannedMeals).set({ planId }).where(eq(plannedMeals.id, m.id)).run();
     }
-    const keptSlots = new Set((args.keepMeals ?? []).map((m) => `${m.date}|${m.mealType}`));
+    const keptBySlot = new Map((args.keepMeals ?? []).map((m) => [`${m.date}|${m.mealType}`, m]));
 
     const idByKey = new Map<string, string>();
-    for (const m of result.meals) idByKey.set(m.key, newId());
+    for (const m of result.meals) idByKey.set(m.key, keptBySlot.get(`${m.date}|${m.mealType}`)?.id ?? newId());
+    const resolveLeftoverOf = (key: string | null) => {
+      if (!key) return null;
+      if (key.startsWith('ext:')) return key.slice(4);
+      return idByKey.get(key) ?? null;
+    };
     for (const m of result.meals) {
-      if (keptSlots.has(`${m.date}|${m.mealType}`)) continue;
       const details: PlannedMealDetails = {
         ingredients: m.ingredients,
         kcalPerPortion: m.kcalPerPortion,
@@ -129,6 +134,14 @@ export function savePlan(
         activeMinutes: m.activeMinutes,
         makesLeftover: m.makesLeftover,
       };
+      const kept = keptBySlot.get(`${m.date}|${m.mealType}`);
+      if (kept) {
+        // A fixed (locked) meal: refresh what the planner computed for it.
+        if (kept.status === 'planned') {
+          tx.update(plannedMeals).set({ details, cookServings: m.cookServings }).where(eq(plannedMeals.id, kept.id)).run();
+        }
+        continue;
+      }
       tx.insert(plannedMeals)
         .values({
           id: idByKey.get(m.key)!,
@@ -138,7 +151,7 @@ export function savePlan(
           recipeId: m.recipeId,
           servings: m.servings,
           cookServings: m.cookServings,
-          isLeftoverOf: m.leftoverOfKey ? (idByKey.get(m.leftoverOfKey) ?? null) : null,
+          isLeftoverOf: resolveLeftoverOf(m.leftoverOfKey),
           details,
         })
         .run();
@@ -164,28 +177,23 @@ export function savePlan(
   return planId;
 }
 
-export function setMealStatus(db: Db, id: string, status: PlannedMeal['status']): void {
-  db.update(plannedMeals).set({ status }).where(eq(plannedMeals.id, id)).run();
+export function updatePlannedMeal(
+  db: Db,
+  id: string,
+  patch: Partial<Pick<PlannedMeal, 'status' | 'locked' | 'leftoverServings' | 'recipeId' | 'cookServings' | 'details'>>,
+): void {
+  db.update(plannedMeals).set(patch).where(eq(plannedMeals.id, id)).run();
 }
 
-export function setMealLocked(db: Db, id: string, locked: boolean): void {
-  db.update(plannedMeals).set({ locked }).where(eq(plannedMeals.id, id)).run();
-}
-
-/** Meals of the active plan that must survive a replan: cooked, skipped (past) or locked. */
-export function listKeptMeals(db: Db, planId: string): PlannedMeal[] {
+/** Cooked meals that still have leftover portions (any plan). */
+export function listMealsWithLeftovers(db: Db): PlannedMealRow[] {
   return db
-    .select()
+    .select({ meal: plannedMeals, recipeName: recipes.name, maxLeftoverDays: recipes.maxLeftoverDays })
     .from(plannedMeals)
-    .where(and(eq(plannedMeals.planId, planId), ne(plannedMeals.status, 'planned')))
+    .innerJoin(recipes, eq(plannedMeals.recipeId, recipes.id))
+    .where(and(eq(plannedMeals.status, 'cooked'), gt(plannedMeals.leftoverServings, 0)))
     .all()
-    .concat(
-      db
-        .select()
-        .from(plannedMeals)
-        .where(and(eq(plannedMeals.planId, planId), eq(plannedMeals.status, 'planned'), eq(plannedMeals.locked, true)))
-        .all(),
-    );
+    .map(({ meal, recipeName, maxLeftoverDays }) => ({ ...meal, recipeName, maxLeftoverDays }));
 }
 
 export function updateShoppingItem(db: Db, id: string, patch: { checked: boolean; pantryItemId: string | null }): void {

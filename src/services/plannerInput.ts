@@ -1,12 +1,28 @@
 import type { Db } from '@/db/client';
 import { listIngredients } from '@/db/repositories/ingredientRepo';
 import { listPantry } from '@/db/repositories/pantryRepo';
+import { listMealsWithLeftovers } from '@/db/repositories/planRepo';
 import { listProducts } from '@/db/repositories/productRepo';
 import { listRecipesForPlanner } from '@/db/repositories/recipeRepo';
 import { getSettings } from '@/db/repositories/settingsRepo';
 import { substitutionGroups } from '@/db/schema';
+import { addDays } from '@/domain/dates';
 import { effectiveExpiry } from '@/domain/expiry';
-import type { FixedMeal, PlanInput } from '@/domain/planner/types';
+import type { FixedMeal, PlanInput, PreparedDish } from '@/domain/planner/types';
+
+/** Leftover dishes in the fridge: cooked meals with portions left, not yet too old. */
+export function loadDishes(db: Db, today: string): PreparedDish[] {
+  return listMealsWithLeftovers(db)
+    .map((m) => ({
+      sourceId: m.id,
+      recipeId: m.recipeId,
+      servings: m.leftoverServings,
+      expiresOn: addDays(m.date, Math.min(m.maxLeftoverDays ?? 1, 3)),
+      kcalPerPortion: m.details?.kcalPerPortion ?? null,
+      costPerPortion: m.details && m.cookServings > 0 ? m.details.costHuf / m.cookServings : 0,
+    }))
+    .filter((d) => d.expiresOn >= today);
+}
 
 /** Collects everything the planner needs from the database. */
 export function loadPlannerInput(db: Db, startDate: string, days: number, fixedMeals: FixedMeal[] = []): PlanInput {
@@ -52,5 +68,6 @@ export function loadPlannerInput(db: Db, startDate: string, days: number, fixedM
       level: p.level,
     })),
     fixedMeals,
+    dishes: loadDishes(db, startDate),
   };
 }

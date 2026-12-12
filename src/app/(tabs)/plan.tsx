@@ -7,7 +7,7 @@ import { getActivePlan, getPlanSummary, listPlannedMeals } from '@/db/repositori
 import { getSettings } from '@/db/repositories/settingsRepo';
 import { addDays, formatShortDate, todayIso } from '@/domain/dates';
 import { formatHuf } from '@/domain/format';
-import { generatePlan } from '@/services/planService';
+import { generatePlan, replanFromToday } from '@/services/planService';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { MealListItem } from '@/ui/MealListItem';
 import { Stepper } from '@/ui/Stepper';
@@ -117,10 +117,32 @@ export default function PlanScreen() {
             )}
           </Card.Content>
           <Card.Actions>
+            <Button
+              icon="calendar-refresh"
+              disabled={busy}
+              onPress={() => {
+                setBusy(true);
+                setTimeout(() => {
+                  try {
+                    replanFromToday(db);
+                    reload();
+                  } finally {
+                    setBusy(false);
+                  }
+                }, 30);
+              }}
+            >
+              Újratervezés mától
+            </Button>
             <Button onPress={() => setConfirmNew(true)} icon="refresh">
               Új terv
             </Button>
           </Card.Actions>
+          <Card.Content>
+            <Text variant="bodySmall" style={styles.muted}>
+              Újratervezéskor a megfőzött, kihagyott és zárolt étkezések maradnak, a többit a mostani készletből tervezi újra.
+            </Text>
+          </Card.Content>
         </Card>
       )}
 

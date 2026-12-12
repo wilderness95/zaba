@@ -5,6 +5,7 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 
 /** All choices worth trying in a slot. */
 export function choicesFor(ctx: PlannerContext, slot: Slot): Choice[] {
+  if (ctx.blockedSlots.has(slot.index)) return [{ kind: 'blocked' }];
   const fixed = ctx.fixedBySlot.get(slot.index);
   if (fixed) return [{ kind: 'cook', recipeId: fixed.recipeId, cookServings: fixed.cookServings }];
 
@@ -110,7 +111,7 @@ function improve(ctx: PlannerContext, start: FinalEvaluation, choiceCache: Choic
   while (improved && now() < deadline) {
     improved = false;
     for (let i = 0; i < ctx.slots.length && now() < deadline; i++) {
-      if (ctx.fixedBySlot.has(i)) continue;
+      if (ctx.fixedBySlot.has(i) || ctx.blockedSlots.has(i)) continue;
       for (const alt of choiceCache[i]!) {
         if (now() >= deadline) break;
         if (sameChoice(alt, choices[i]!)) continue;
@@ -124,7 +125,7 @@ function improve(ctx: PlannerContext, start: FinalEvaluation, choiceCache: Choic
     }
     for (let i = 0; i < ctx.slots.length && now() < deadline; i++) {
       for (let j = i + 1; j < ctx.slots.length && now() < deadline; j++) {
-        if (ctx.fixedBySlot.has(i) || ctx.fixedBySlot.has(j)) continue;
+        if (ctx.fixedBySlot.has(i) || ctx.fixedBySlot.has(j) || ctx.blockedSlots.has(i) || ctx.blockedSlots.has(j)) continue;
         const a = choices[i]!;
         const b = choices[j]!;
         if (a.kind !== 'cook' || b.kind !== 'cook' || sameChoice(a, b)) continue;
