@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, HelperText, SegmentedButtons, Switch, Text, TextInput } from 'react-native-paper';
+import { Button, HelperText, SegmentedButtons, Switch, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { getDb } from '@/db/client';
 import { listIngredients, type Ingredient } from '@/db/repositories/ingredientRepo';
@@ -23,6 +23,7 @@ const optionalNum = (s: string): number | null => (s.trim() === '' ? null : (par
 export default function ProductEditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = getDb();
+  const theme = useTheme();
   const isNew = id === 'new';
   const [existing] = useState(() => (isNew ? undefined : getProduct(db, id)));
   const [ingredients, setIngredients] = useState(() => listIngredients(db));
@@ -177,7 +178,7 @@ export default function ProductEditScreen() {
         {isNew ? 'Hozzáadás' : 'Mentés'}
       </Button>
       {!isNew && (
-        <Button mode="text" textColor="#B00020" onPress={() => setConfirmOpen(true)}>
+        <Button mode="text" textColor={theme.colors.error} onPress={() => setConfirmOpen(true)}>
           Törlés
         </Button>
       )}

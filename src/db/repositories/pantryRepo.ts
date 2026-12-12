@@ -68,3 +68,11 @@ export function updatePantryItem(db: Db, id: string, input: PantryItemInput): vo
 export function deletePantryItem(db: Db, id: string): void {
   db.delete(pantryItems).where(eq(pantryItems.id, id)).run();
 }
+
+export function patchPantryItem(
+  db: Db,
+  id: string,
+  patch: Partial<Pick<PantryItem, 'qty' | 'level' | 'openedAt' | 'expiresAt' | 'location'>>,
+): void {
+  db.update(pantryItems).set(patch).where(eq(pantryItems.id, id)).run();
+}

@@ -2,15 +2,16 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { getDb } from '@/db/client';
+import { getIngredient } from '@/db/repositories/ingredientRepo';
 import { deletePantryItem, getPantryItem, updatePantryItem } from '@/db/repositories/pantryRepo';
-import { ConfirmDialog } from '@/ui/ConfirmDialog';
+import { useFeedback } from '@/ui/Feedback';
 import { Placeholder } from '@/ui/Placeholder';
 import { PantryItemForm } from '@/ui/PantryItemForm';
 
 export default function EditPantryItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [item] = useState(() => getPantryItem(getDb(), id));
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const { withUndo } = useFeedback();
 
   if (!item) return <Placeholder title="Ez a tétel már nincs meg" />;
 
@@ -24,16 +25,8 @@ export default function EditPantryItemScreen() {
           updatePantryItem(getDb(), item.id, input);
           router.back();
         }}
-        onDelete={() => setConfirmOpen(true)}
-      />
-      <ConfirmDialog
-        visible={confirmOpen}
-        title="Törlöd a tételt?"
-        message="A tétel kikerül a készletből."
-        onDismiss={() => setConfirmOpen(false)}
-        onConfirm={() => {
-          deletePantryItem(getDb(), item.id);
-          setConfirmOpen(false);
+        onDelete={() => {
+          withUndo(`${getIngredient(getDb(), item.ingredientId)?.name ?? 'A tétel'} kikerült a készletből.`, () => deletePantryItem(getDb(), item.id));
           router.back();
         }}
       />

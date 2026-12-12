@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Button, Card, Chip, List, Text } from 'react-native-paper';
+import { ActivityIndicator, Button, Card, Chip, List, Text, useTheme } from 'react-native-paper';
 
 import { getDb } from '@/db/client';
 import { getActivePlan, getPlanSummary, listPlannedMeals } from '@/db/repositories/planRepo';
@@ -8,6 +8,7 @@ import { getSettings } from '@/db/repositories/settingsRepo';
 import { addDays, formatShortDate, todayIso } from '@/domain/dates';
 import { formatHuf } from '@/domain/format';
 import { generatePlan, replanFromToday } from '@/services/planService';
+import { useFeedback } from '@/ui/Feedback';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { MealListItem } from '@/ui/MealListItem';
 import { Stepper } from '@/ui/Stepper';
@@ -15,6 +16,7 @@ import { useFocusData } from '@/ui/useFocusData';
 
 export default function PlanScreen() {
   const db = getDb();
+  const theme = useTheme();
   const [data, reload] = useFocusData(() => {
     const plan = getActivePlan(db);
     const settings = getSettings(db);
@@ -27,6 +29,7 @@ export default function PlanScreen() {
   });
   const [days, setDays] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const { withUndo } = useFeedback();
   const [error, setError] = useState<string | null>(null);
   const [confirmNew, setConfirmNew] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -42,8 +45,7 @@ export default function PlanScreen() {
     // Let the spinner render before the (synchronous) planner runs.
     setTimeout(() => {
       try {
-        generatePlan(db, today, planDays);
-        setShowForm(false);
+        if (withUndo(`Elkészült a ${planDays} napos terv.`, () => generatePlan(db, today, planDays))) setShowForm(false);
         reload();
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -62,7 +64,7 @@ export default function PlanScreen() {
           A tervező a készletből indul ki, a hamarabb lejáró dolgokat használja fel először, és összeállítja, mit kell még
           venni.
         </Text>
-        {error && <Text style={styles.error}>{error}</Text>}
+        {error && <Text style={{ color: theme.colors.error }}>{error}</Text>}
       </Card.Content>
       <Card.Actions>
         {plan && <Button onPress={() => setShowForm(false)}>Mégse</Button>}
@@ -124,7 +126,7 @@ export default function PlanScreen() {
                 setBusy(true);
                 setTimeout(() => {
                   try {
-                    replanFromToday(db);
+                    withUndo('Újraterveztem mától a mostani készlet alapján.', () => replanFromToday(db));
                     reload();
                   } finally {
                     setBusy(false);
@@ -198,7 +200,6 @@ const styles = StyleSheet.create({
   container: { padding: 16, gap: 12, paddingBottom: 32, maxWidth: 720, width: '100%', alignSelf: 'center' },
   gap: { gap: 8 },
   muted: { opacity: 0.7 },
-  error: { color: '#B00020' },
   busy: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', padding: 8 },
   stats: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1 },

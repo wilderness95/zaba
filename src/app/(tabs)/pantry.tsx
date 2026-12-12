@@ -1,36 +1,35 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { Banner, Card, FAB, List, Portal, SegmentedButtons, Text } from 'react-native-paper';
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Button, Card, FAB, Icon, IconButton, List, Menu, Searchbar, SegmentedButtons, Text, useTheme } from 'react-native-paper';
 
 import { getDb } from '@/db/client';
-import { listPantry, type PantryRow } from '@/db/repositories/pantryRepo';
+import { deletePantryItem, listPantry, patchPantryItem, type PantryRow } from '@/db/repositories/pantryRepo';
 import { todayIso } from '@/domain/dates';
 import { effectiveExpiry, expiryStatus } from '@/domain/expiry';
 import { formatQty } from '@/domain/format';
+import { normalizeText } from '@/domain/search';
 import type { Storage } from '@/domain/types';
+import { AddPantryDialog } from '@/ui/AddPantryDialog';
 import { ExpiryChip } from '@/ui/ExpiryChip';
+import { useFeedback } from '@/ui/Feedback';
 import { STORAGE_LABELS } from '@/ui/labels';
 import { useFocusData } from '@/ui/useFocusData';
 
 type Filter = 'all' | Storage;
 
 const LEVEL_LABELS = { ok: 'van', low: 'kevés', out: 'elfogyott' } as const;
+const STORAGE_ICONS: Record<Storage, string> = { fridge: 'fridge-outline', freezer: 'snowflake', pantry: 'archive-outline' };
 
 export default function PantryScreen() {
-  const [rows] = useFocusData(() => listPantry(getDb()));
+  const db = getDb();
+  const theme = useTheme();
+  const { withUndo } = useFeedback();
+  const [rows] = useFocusData(() => listPantry(db));
   const [filter, setFilter] = useState<Filter>('all');
-  const [fabOpen, setFabOpen] = useState(false);
-  const [isFocused, setIsFocused] = useState(true);
-  useFocusEffect(
-    useCallback(() => {
-      setIsFocused(true);
-      return () => {
-        setIsFocused(false);
-        setFabOpen(false);
-      };
-    }, []),
-  );
+  const [query, setQuery] = useState('');
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
   const today = todayIso();
 
   const decorated = useMemo(
@@ -42,8 +41,10 @@ export default function PantryScreen() {
     [rows, today],
   );
 
-  const urgent = decorated.filter((d) => ['expired', 'today', 'soon'].includes(d.status));
-  const visible = decorated.filter((d) => filter === 'all' || d.row.location === filter);
+  const q = normalizeText(query);
+  const matching = decorated.filter((d) => !q || normalizeText(d.row.ingredientName).includes(q));
+  const countOf = (loc: Storage) => matching.filter((d) => d.row.location === loc).length;
+  const visible = matching.filter((d) => filter === 'all' || d.row.location === filter);
   const sections = (['fridge', 'freezer', 'pantry'] as Storage[])
     .map((loc) => ({
       loc,
@@ -53,74 +54,128 @@ export default function PantryScreen() {
     }))
     .filter((s) => s.items.length > 0);
 
+  const act = (message: string, fn: () => void) => {
+    setMenuFor(null);
+    withUndo(message, fn);
+  };
+
+  const rowMenu = (row: PantryRow) => {
+    const name = row.ingredientName;
+    return (
+      <Menu
+        visible={menuFor === row.id}
+        onDismiss={() => setMenuFor(null)}
+        anchor={<IconButton icon="dots-vertical" onPress={() => setMenuFor(row.id)} accessibilityLabel={`${name} műveletek`} />}
+      >
+        {row.level ? (
+          <>
+            <Menu.Item leadingIcon="check" title="Van" onPress={() => act(`${name}: van`, () => patchPantryItem(db, row.id, { level: 'ok' }))} />
+            <Menu.Item leadingIcon="alert-outline" title="Kevés" onPress={() => act(`${name}: kevés`, () => patchPantryItem(db, row.id, { level: 'low' }))} />
+            <Menu.Item leadingIcon="close" title="Elfogyott" onPress={() => act(`${name}: elfogyott`, () => patchPantryItem(db, row.id, { level: 'out' }))} />
+          </>
+        ) : (
+          <>
+            <Menu.Item
+              leadingIcon="circle-half-full"
+              title="Felét felhasználtam"
+              onPress={() =>
+                act(`${name}: ${formatQty(row.qty / 2, row.unit)} maradt.`, () =>
+                  patchPantryItem(db, row.id, { qty: Math.round((row.qty / 2) * 100) / 100, openedAt: row.openedAt ?? today }),
+                )
+              }
+            />
+            {!row.openedAt && (
+              <Menu.Item leadingIcon="package-variant" title="Felbontottam" onPress={() => act(`${name} felbontva.`, () => patchPantryItem(db, row.id, { openedAt: today }))} />
+            )}
+            <Menu.Item leadingIcon="check-all" title="Elfogyott" onPress={() => act(`${name} elfogyott.`, () => deletePantryItem(db, row.id))} />
+            <Menu.Item leadingIcon="delete-outline" title="Kidobtam" onPress={() => act(`${name} kidobva.`, () => deletePantryItem(db, row.id))} />
+          </>
+        )}
+        {row.location !== 'freezer' && !row.level && (
+          <Menu.Item leadingIcon="snowflake" title="Lefagyasztottam" onPress={() => act(`${name} a fagyasztóba került.`, () => patchPantryItem(db, row.id, { location: 'freezer' }))} />
+        )}
+        <Menu.Item
+          leadingIcon="pencil-outline"
+          title="Szerkesztés"
+          onPress={() => {
+            setMenuFor(null);
+            router.push({ pathname: '/pantry/[id]', params: { id: row.id } });
+          }}
+        />
+      </Menu>
+    );
+  };
+
   return (
     <View style={styles.flex}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <Banner visible={urgent.length > 0} icon="alert-circle-outline">
-          {urgent.length} tétel hamarosan lejár vagy már lejárt:{' '}
-          {urgent.map((u) => u.row.ingredientName).join(', ')}
-        </Banner>
-
-        <Card mode="outlined" onPress={() => router.push('/products')}>
-          <Card.Title
-            title="Kedvenc termékek"
-            subtitle="Kiszerelés, ár és kalória"
-            left={(p) => <List.Icon {...p} icon="star-outline" />}
-            right={(p) => <List.Icon {...p} icon="chevron-right" />}
-          />
-        </Card>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Searchbar placeholder="Keresés a készletben" value={query} onChangeText={setQuery} />
 
         <SegmentedButtons
           value={filter}
           onValueChange={(v) => setFilter(v as Filter)}
           buttons={[
-            { value: 'all', label: 'Mind' },
-            { value: 'fridge', label: 'Hűtő' },
-            { value: 'freezer', label: 'Fagyasztó' },
-            { value: 'pantry', label: 'Kamra' },
+            { value: 'all', label: `Mind (${matching.length})` },
+            { value: 'fridge', label: `Hűtő (${countOf('fridge')})` },
+            { value: 'freezer', label: `Fagyasztó (${countOf('freezer')})` },
+            { value: 'pantry', label: `Kamra (${countOf('pantry')})` },
           ]}
         />
 
         {rows && rows.length === 0 && (
           <View style={styles.empty}>
+            <Icon source="fridge-outline" size={48} color={theme.colors.outline} />
             <Text variant="titleMedium">Üres a készlet</Text>
-            <Text style={styles.muted}>A + gombbal vehetsz fel tételeket.</Text>
+            <Text style={[styles.muted, styles.center]}>Vidd fel, mi van itthon: a tervező ebből indul, és a lejárókat előre veszi.</Text>
+            <Button mode="contained" icon="plus" onPress={() => setAddOpen(true)}>
+              Tételek felvitele
+            </Button>
           </View>
         )}
+        {rows && rows.length > 0 && visible.length === 0 && <Text style={[styles.muted, styles.center]}>Nincs találat.</Text>}
 
         {sections.map((s) => (
-          <List.Section key={s.loc}>
-            <List.Subheader>
-              {STORAGE_LABELS[s.loc]} ({s.items.length})
-            </List.Subheader>
+          <View key={s.loc}>
+            <View style={styles.subheader}>
+              <Icon source={STORAGE_ICONS[s.loc]} size={18} color={theme.colors.primary} />
+              <Text variant="titleSmall" style={{ color: theme.colors.primary }}>
+                {STORAGE_LABELS[s.loc]}
+              </Text>
+            </View>
             {s.items.map(({ row, status, daysLeft }) => (
-              <List.Item
-                key={row.id}
-                title={row.ingredientName}
-                description={describe(row)}
-                onPress={() => router.push({ pathname: '/pantry/[id]', params: { id: row.id } })}
-                right={() => <ExpiryChip status={status} daysLeft={daysLeft} />}
-              />
+              <View key={row.id} style={styles.row}>
+                <Pressable
+                  style={styles.rowMain}
+                  onPress={() => router.push({ pathname: '/pantry/[id]', params: { id: row.id } })}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${row.ingredientName} szerkesztése`}
+                >
+                  <View style={styles.flex}>
+                    <Text variant="bodyLarge">{row.ingredientName}</Text>
+                    <Text variant="bodySmall" style={styles.muted}>
+                      {describe(row)}
+                    </Text>
+                  </View>
+                  {!row.level && <ExpiryChip status={status} daysLeft={daysLeft} />}
+                </Pressable>
+                {rowMenu(row)}
+              </View>
             ))}
-          </List.Section>
+          </View>
         ))}
+
+        <Card mode="outlined" onPress={() => router.push('/products')} style={styles.products}>
+          <Card.Title
+            title="Kedvenc termékek"
+            subtitle="Kiszerelés, ár és kalória: ezekből tervez a bevásárlásnál"
+            subtitleNumberOfLines={2}
+            left={(p) => <List.Icon {...p} icon="star-outline" />}
+            right={(p) => <List.Icon {...p} icon="chevron-right" />}
+          />
+        </Card>
       </ScrollView>
-      <Portal>
-        <FAB.Group
-          open={fabOpen}
-          visible={isFocused}
-          icon={fabOpen ? 'close' : 'plus'}
-          style={styles.fabGroup}
-          accessibilityLabel="Új tétel"
-          onStateChange={({ open }) => setFabOpen(open)}
-          actions={[
-            { icon: 'pencil-plus-outline', label: 'Kézzel', onPress: () => router.push('/pantry/add') },
-            { icon: 'text-box-plus-outline', label: 'Szövegből', onPress: () => router.push('/pantry/text') },
-            { icon: 'barcode-scan', label: 'Vonalkóddal', onPress: () => router.push('/pantry/barcode') },
-            { icon: 'receipt-text-outline', label: 'Blokkfotóról', onPress: () => router.push('/pantry/receipt') },
-          ]}
-        />
-      </Portal>
+      <FAB icon="plus" label="Hozzáadás" style={styles.fab} onPress={() => setAddOpen(true)} />
+      <AddPantryDialog visible={addOpen} onDismiss={() => setAddOpen(false)} />
     </View>
   );
 }
@@ -132,10 +187,14 @@ function describe(row: PantryRow): string {
 }
 
 const styles = StyleSheet.create({
-  // Keeps the button above the tab bar (the group is rendered in a portal over the whole screen).
-  fabGroup: { paddingBottom: 56 },
   flex: { flex: 1 },
-  container: { padding: 16, gap: 12, paddingBottom: 96, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  empty: { alignItems: 'center', padding: 32, gap: 4 },
+  container: { padding: 16, gap: 10, paddingBottom: 112, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  empty: { alignItems: 'center', padding: 24, gap: 8 },
+  center: { textAlign: 'center' },
   muted: { opacity: 0.7 },
+  subheader: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingLeft: 4 },
+  products: { marginTop: 8 },
+  fab: { position: 'absolute', right: 16, bottom: 16 },
 });

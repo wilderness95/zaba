@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Card, Chip, HelperText, Snackbar, Switch, Text, TextInput } from 'react-native-paper';
+import { Button, Card, Chip, HelperText, Snackbar, Switch, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { getDb } from '@/db/client';
 import { listIngredients, type Ingredient } from '@/db/repositories/ingredientRepo';
@@ -32,6 +32,7 @@ const optText = (n: number | null) => (n === null ? '' : formatNumber(n));
 
 export default function SettingsScreen() {
   const db = getDb();
+  const theme = useTheme();
   const [saved, setSaved] = useState<Settings>(() => getSettings(db));
   const [s, setS] = useState<Settings>(saved);
   const [ingredients, setIngredients] = useState<Ingredient[]>(() => listIngredients(db));
@@ -269,8 +270,8 @@ export default function SettingsScreen() {
         </Card>
       </ScrollView>
 
-      <View style={styles.footer}>
-        {!valid && <Text style={styles.errorText}>Javítsd a pirossal jelölt mezőket.</Text>}
+      <View style={[styles.footer, { borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surface }]}>
+        {!valid && <Text style={[styles.errorText, { color: theme.colors.error }]}>Javítsd a pirossal jelölt mezőket.</Text>}
         <Button mode="contained" onPress={save} disabled={!dirty || !valid}>
           {dirty ? 'Mentés' : 'Elmentve'}
         </Button>
@@ -290,6 +291,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   muted: { opacity: 0.7 },
-  footer: { padding: 12, gap: 4, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#ccc', backgroundColor: '#fff' },
-  errorText: { color: '#B00020', textAlign: 'center' },
+  footer: { padding: 12, gap: 4, borderTopWidth: StyleSheet.hairlineWidth },
+  errorText: { textAlign: 'center' },
 });

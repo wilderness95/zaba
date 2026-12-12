@@ -1,25 +1,33 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Stack } from 'expo-router';
+import { Stack, ThemeProvider } from 'expo-router';
+import { useColorScheme } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DbGate } from '@/ui/DbGate';
-import { theme } from '@/ui/theme';
+import { FeedbackProvider } from '@/ui/Feedback';
+import { darkTheme, lightTheme, navigationTheme } from '@/ui/theme';
 
 export default function RootLayout() {
+  const dark = useColorScheme() === 'dark';
+  const theme = dark ? darkTheme : lightTheme;
   return (
     <SafeAreaProvider>
       <PaperProvider
         theme={theme}
         settings={{ icon: (props) => <MaterialCommunityIcons {...(props as any)} /> }}
       >
+        <ThemeProvider value={navigationTheme(theme, dark)}>
         <DbGate>
-          <Stack screenOptions={{ headerBackTitle: 'Vissza' }}>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          </Stack>
+          <FeedbackProvider>
+            <Stack screenOptions={{ headerBackTitle: 'Vissza' }}>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            </Stack>
+          </FeedbackProvider>
         </DbGate>
-        <StatusBar style="dark" />
+        </ThemeProvider>
+        <StatusBar style={dark ? 'light' : 'dark'} />
       </PaperProvider>
     </SafeAreaProvider>
   );

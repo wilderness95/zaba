@@ -12,8 +12,9 @@ import { convertQty } from '@/domain/units';
 const EPS = 1e-6;
 
 /**
- * Removes used ingredients from the pantry, soonest-expiring items first. Level-tracked items
- * (spices) are not reduced. Missing amounts are ignored. Partially used items get opened.
+ * Removes used ingredients from the pantry, soonest-expiring items first. Expired and
+ * level-tracked items (spices) are not reduced. Missing amounts are ignored. Partially used
+ * items get opened.
  */
 export function deductFromPantry(db: Db, used: { ingredientId: string; qty: number; unit: Unit }[], today: string): void {
   const pantry = listPantry(db);
@@ -21,12 +22,16 @@ export function deductFromPantry(db: Db, used: { ingredientId: string; qty: numb
     for (const u of used) {
       const ing = tx.select().from(ingredients).where(eq(ingredients.id, u.ingredientId)).get();
       if (!ing) continue;
+      // Expired items are never planned with, so they are not used up either (FEFO among the rest).
       const items = pantry
-        .filter((p) => p.ingredientId === u.ingredientId && !p.level && p.qty > EPS)
-        .sort((a, b) =>
-          (effectiveExpiry(a, a.shelfLifeOpenedDays) ?? '9999').localeCompare(effectiveExpiry(b, b.shelfLifeOpenedDays) ?? '9999'),
-        );
+        .map((p) => ({ p, exp: effectiveExpiry(p, p.shelfLifeOpenedDays) ?? '9999-12-31' }))
+        .filter(({ p, exp }) => p.ingredientId === u.ingredientId && !p.level && p.qty > EPS && exp >= today)
+        .sort((a, b) => a.exp.localeCompare(b.exp))
+        .map(({ p }) => p);
       let remaining = convertQty(u.qty, u.unit, ing.defaultUnit, ing) ?? u.qty;
+      // Pieces (eggs, onions) are used whole: 1,25 eggs means 2 eggs gone, not a "opened" egg.
+      const pieces = ing.defaultUnit === 'db';
+      if (pieces) remaining = Math.ceil(remaining - 0.05);
       for (const item of items) {
         if (remaining <= EPS) break;
         // Quantity of this item expressed in the ingredient's default unit.
@@ -40,7 +45,7 @@ export function deductFromPantry(db: Db, used: { ingredientId: string; qty: numb
         } else {
           const leftInItemUnit = convertQty(left, ing.defaultUnit, item.unit, ing) ?? left;
           tx.update(pantryItems)
-            .set({ qty: Math.round(leftInItemUnit * 100) / 100, openedAt: item.openedAt ?? today })
+            .set({ qty: Math.round(leftInItemUnit * 100) / 100, openedAt: pieces ? item.openedAt : (item.openedAt ?? today) })
             .where(eq(pantryItems.id, item.id))
             .run();
         }

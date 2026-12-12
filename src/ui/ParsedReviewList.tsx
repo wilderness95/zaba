@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, Card, HelperText, IconButton, Text, TextInput } from 'react-native-paper';
+import { Button, Card, HelperText, IconButton, Text, TextInput, useTheme } from 'react-native-paper';
 
 import type { Ingredient } from '@/db/repositories/ingredientRepo';
 import { formatNumber, parseDecimal } from '@/domain/format';
@@ -46,6 +46,7 @@ interface Props {
 
 /** Editable approval list for parsed items (free text or receipt). */
 export function ParsedReviewList({ rows, onChange, ingredients, onIngredientCreated }: Props) {
+  const theme = useTheme();
   const [editing, setEditing] = useState<string | null>(null);
   const update = (key: string, patch: Partial<ReviewRow>) =>
     onChange(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
@@ -56,7 +57,7 @@ export function ParsedReviewList({ rows, onChange, ingredients, onIngredientCrea
         const qty = parseDecimal(row.qtyText);
         const ok = row.ingredient && qty !== null && qty > 0;
         return (
-          <Card key={row.key} mode="outlined" style={!ok && styles.problem}>
+          <Card key={row.key} mode="outlined" style={!ok && { borderColor: theme.colors.error }}>
             <Card.Content style={styles.gap}>
               <View style={styles.header}>
                 <Text variant="bodySmall" style={styles.raw} numberOfLines={1}>
@@ -110,5 +111,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   grow: { flex: 1 },
   left: { justifyContent: 'flex-start' },
-  problem: { borderColor: '#C62828' },
 });

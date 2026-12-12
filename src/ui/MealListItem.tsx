@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { List, Text } from 'react-native-paper';
+import { List } from 'react-native-paper';
 
 import type { PlannedMealRow } from '@/db/repositories/planRepo';
 import { formatNumber } from '@/domain/format';
 import { MEAL_ICONS, MEAL_LABELS } from './labels';
+import { Tag } from './Tag';
 
 export function describeMeal(m: PlannedMealRow): string {
   const parts = [MEAL_LABELS[m.mealType], `${formatNumber(m.servings)} adag`];
@@ -27,9 +28,7 @@ export function MealListItem({ meal, right }: { meal: PlannedMealRow; right?: Re
       right={() => (
         <View style={styles.right}>
           {statusChip && (
-            <View style={styles.chip}>
-              <Text variant="labelMedium">{statusChip}</Text>
-            </View>
+            <Tag tone="good" label={statusChip} />
           )}
           {right}
         </View>
@@ -41,7 +40,5 @@ export function MealListItem({ meal, right }: { meal: PlannedMealRow; right?: Re
 
 const styles = StyleSheet.create({
   right: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  // Static tag: a Chip here would nest a button inside the pressable row on web.
-  chip: { alignSelf: 'center', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: '#E8F5E9' },
   skipped: { textDecorationLine: 'line-through', opacity: 0.6 },
 });

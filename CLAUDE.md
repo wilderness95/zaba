@@ -45,6 +45,11 @@ A seed formátuma és a generáló prompt: `docs/seed-prompt.md`. Expo-specifiku
 - A tervező súlyai a `src/domain/planner/context.ts` `DEFAULT_WEIGHTS`-ben vannak. A változatossági
   büntetések azért magasak, mert különben a kiszerelés-maradékok miatt ugyanaz a recept nyerne.
 - Weben a pressable elemekbe (List.Item, Card onPress) ne tegyél Chipet: ez egymásba ágyazott gombot ad.
+  Statikus címkéhez a `src/ui/Tag.tsx`-t használd.
+- **Visszavonás:** az adatot módosító felhasználói műveleteket a `useFeedback().withUndo(üzenet, fn)` futtassa
+  (`src/ui/Feedback.tsx`). Ez a terv-, bevásárlás- és készlettáblákról pillanatképet készít (`src/services/undo.ts`),
+  majd `emitDataChanged()`-del frissíti a képernyőket. Megerősítő dialógus helyett ezt használd.
+- **Téma:** a világos és a sötét téma a rendszert követi (`src/ui/theme.ts`). Színt ne írj be fixen, a `useTheme()`-ből vedd.
 
 ## Konvenciók
 - A UI-szövegek magyarul, a kód, a változónevek és a kommentek angolul.

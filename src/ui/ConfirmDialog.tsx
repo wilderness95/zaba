@@ -1,4 +1,4 @@
-import { Button, Dialog, Portal, Text } from 'react-native-paper';
+import { Button, Dialog, Portal, Text, useTheme } from 'react-native-paper';
 
 interface Props {
   visible: boolean;
@@ -10,6 +10,7 @@ interface Props {
 }
 
 export function ConfirmDialog({ visible, title, message, confirmLabel = 'Törlés', onConfirm, onDismiss }: Props) {
+  const theme = useTheme();
   return (
     <Portal>
       <Dialog visible={visible} onDismiss={onDismiss}>
@@ -19,7 +20,7 @@ export function ConfirmDialog({ visible, title, message, confirmLabel = 'Törlé
         </Dialog.Content>
         <Dialog.Actions>
           <Button onPress={onDismiss}>Mégse</Button>
-          <Button onPress={onConfirm} textColor="#B00020">
+          <Button onPress={onConfirm} textColor={theme.colors.error}>
             {confirmLabel}
           </Button>
         </Dialog.Actions>

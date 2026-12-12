@@ -15,6 +15,7 @@ import {
   unskipMeal,
   type SwapCandidate,
 } from '@/services/planService';
+import { useFeedback } from './Feedback';
 import { Stepper } from './Stepper';
 
 interface Props {
@@ -31,12 +32,14 @@ export function MealActions({ meal, onChanged }: Props) {
   const [leftoverOpen, setLeftoverOpen] = useState(false);
   const [leftover, setLeftover] = useState(meal.leftoverServings);
 
-  /** Runs a (possibly slow, re-planning) action after the spinner had a chance to render. */
-  const act = (fn: () => void) => {
+  const { withUndo } = useFeedback();
+
+  /** Runs a (possibly slow, re-planning) action after the spinner rendered, with undo. */
+  const act = (message: string, fn: () => void) => {
     setBusy(true);
     setTimeout(() => {
       try {
-        fn();
+        withUndo(message, fn);
       } finally {
         setBusy(false);
         onChanged();
@@ -59,7 +62,12 @@ export function MealActions({ meal, onChanged }: Props) {
     <View>
       {meal.status === 'planned' && (
         <View style={styles.row}>
-          <Button mode="contained" icon="check" onPress={() => act(() => cookMeal(db, meal.id))}>
+          <Button mode="contained" icon="check" onPress={() =>
+              act(
+                isLeftover ? 'Megettük, a maradékot levontam.' : 'Megfőzve. A hozzávalókat levontam a készletből.',
+                () => cookMeal(db, meal.id),
+              )
+            }>
             {isLeftover ? 'Megettük' : 'Megfőztem'}
           </Button>
           {!isLeftover && (
@@ -74,14 +82,16 @@ export function MealActions({ meal, onChanged }: Props) {
               Csere
             </Button>
           )}
-          <Button mode="text" onPress={() => act(() => skipMeal(db, meal.id))}>
+          <Button mode="text" onPress={() => act('Kihagyva, a terv többi részét újraterveztem.', () => skipMeal(db, meal.id))}>
             Kihagyom
           </Button>
           {!isLeftover && (
             <IconButton
               icon={meal.locked ? 'lock' : 'lock-open-variant-outline'}
               selected={meal.locked}
-              onPress={() => act(() => setLocked(db, meal.id, !meal.locked))}
+              onPress={() =>
+                act(meal.locked ? 'Zárolás feloldva' : 'Zárolva: újratervezéskor is marad.', () => setLocked(db, meal.id, !meal.locked))
+              }
               accessibilityLabel={meal.locked ? 'Zárolás feloldása' : 'Zárolás (újratervezéskor marad)'}
             />
           )}
@@ -110,7 +120,7 @@ export function MealActions({ meal, onChanged }: Props) {
       {meal.status === 'skipped' && (
         <View style={styles.row}>
           <Text style={styles.muted}>Kihagyva</Text>
-          <Button mode="text" onPress={() => act(() => unskipMeal(db, meal.id))}>
+          <Button mode="text" onPress={() => act('Visszatettem a tervbe.', () => unskipMeal(db, meal.id))}>
             Mégis megcsinálom
           </Button>
         </View>
@@ -133,7 +143,7 @@ export function MealActions({ meal, onChanged }: Props) {
                   descriptionNumberOfLines={2}
                   onPress={() => {
                     setSwapOpen(false);
-                    act(() => swapMeal(db, meal.id, c.recipeId));
+                    act(`Lecseréltem: ${c.name}. A terv többi részét újraterveztem.`, () => swapMeal(db, meal.id, c.recipeId));
                   }}
                 />
               ))}
@@ -165,7 +175,7 @@ export function MealActions({ meal, onChanged }: Props) {
             <Button
               onPress={() => {
                 setLeftoverOpen(false);
-                act(() => reportLeftover(db, meal.id, leftover));
+                act('Maradék rögzítve, beosztottam a következő napokra.', () => reportLeftover(db, meal.id, leftover));
               }}
             >
               Mentés

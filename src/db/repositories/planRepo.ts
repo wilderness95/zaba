@@ -199,3 +199,16 @@ export function listMealsWithLeftovers(db: Db): PlannedMealRow[] {
 export function updateShoppingItem(db: Db, id: string, patch: { checked: boolean; pantryItemId: string | null }): void {
   db.update(shoppingItems).set(patch).where(eq(shoppingItems.id, id)).run();
 }
+
+export function addShoppingItem(
+  db: Db,
+  input: { planId: string; ingredientId: string; qty: number; unit: 'g' | 'ml' | 'db'; costHuf: number | null; shopDate: string | null },
+): void {
+  db.insert(shoppingItems)
+    .values({ id: newId(), ...input, productId: null, packages: 1, isStaple: false, checked: false, pantryItemId: null })
+    .run();
+}
+
+export function deleteShoppingItem(db: Db, id: string): void {
+  db.delete(shoppingItems).where(eq(shoppingItems.id, id)).run();
+}

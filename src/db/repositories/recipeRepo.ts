@@ -41,6 +41,8 @@ export interface RecipeDetail extends Recipe {
     name: string;
     ingredientId: string | null;
     groupId: string | null;
+    /** Members of the substitution group (empty for a single ingredient). */
+    groupIngredientIds: string[];
     qty: number;
     unit: 'g' | 'ml' | 'db';
     optional: boolean;
@@ -55,6 +57,7 @@ export function getRecipeDetail(db: Db, id: string): RecipeDetail | undefined {
       line: recipeIngredients,
       ingredientName: ingredients.name,
       groupName: substitutionGroups.name,
+      groupIngredientIds: substitutionGroups.ingredientIds,
     })
     .from(recipeIngredients)
     .leftJoin(ingredients, eq(recipeIngredients.ingredientId, ingredients.id))
@@ -64,10 +67,11 @@ export function getRecipeDetail(db: Db, id: string): RecipeDetail | undefined {
     .all();
   return {
     ...recipe,
-    lines: lines.map(({ line, ingredientName, groupName }) => ({
+    lines: lines.map(({ line, ingredientName, groupName, groupIngredientIds }) => ({
       name: ingredientName ?? groupName ?? '?',
       ingredientId: line.ingredientId,
       groupId: line.substitutionGroupId,
+      groupIngredientIds: groupIngredientIds ?? [],
       qty: line.qty,
       unit: line.unit,
       optional: line.optional,

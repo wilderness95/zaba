@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Chip, HelperText, SegmentedButtons, Switch, Text, TextInput } from 'react-native-paper';
+import { Button, Chip, HelperText, SegmentedButtons, Switch, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { getDb } from '@/db/client';
 import { listIngredients, type Ingredient } from '@/db/repositories/ingredientRepo';
@@ -34,6 +34,7 @@ const isLevelTracked = (ing: Ingredient | null) => ing?.category === 'fűszer';
 
 export function PantryItemForm({ initial, submitLabel, onSubmit, onDelete }: Props) {
   const db = getDb();
+  const theme = useTheme();
   const [ingredients, setIngredients] = useState(() => listIngredients(db));
   const products = useMemo(() => listProducts(db), [db]);
 
@@ -202,7 +203,7 @@ export function PantryItemForm({ initial, submitLabel, onSubmit, onDelete }: Pro
         {submitLabel}
       </Button>
       {onDelete && (
-        <Button mode="text" textColor="#B00020" onPress={onDelete}>
+        <Button mode="text" textColor={theme.colors.error} onPress={onDelete}>
           Törlés
         </Button>
       )}
