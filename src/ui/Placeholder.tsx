@@ -1,11 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
-export function Placeholder({ title, step }: { title: string; step: number }) {
+export function Placeholder({ title, step }: { title: string; step?: number }) {
   return (
     <View style={styles.center}>
       <Text variant="titleMedium">{title}</Text>
-      <Text style={styles.sub}>Ez a képernyő a(z) {step}. lépésben készül el.</Text>
+      {step !== undefined && <Text style={styles.sub}>Ez a képernyő a(z) {step}. lépésben készül el.</Text>}
     </View>
   );
 }

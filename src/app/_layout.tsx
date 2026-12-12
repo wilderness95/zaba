@@ -15,7 +15,9 @@ export default function RootLayout() {
         settings={{ icon: (props) => <MaterialCommunityIcons {...(props as any)} /> }}
       >
         <DbGate>
-          <Stack screenOptions={{ headerShown: false }} />
+          <Stack screenOptions={{ headerBackTitle: 'Vissza' }}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          </Stack>
         </DbGate>
         <StatusBar style="dark" />
       </PaperProvider>
