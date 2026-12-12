@@ -5,7 +5,7 @@ import substitutionGroups from '../../seed/substitution_groups.json';
 import type { SeedData } from './types';
 
 /** Bump this whenever the seed JSON files change, so the app reloads them on next start. */
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
 
 export const seedData = {
   ingredients,

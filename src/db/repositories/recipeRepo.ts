@@ -1,9 +1,10 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 
 import type { PlannerRecipe } from '@/domain/planner/types';
 import type { MealType } from '@/domain/types';
 import type { Db } from '../client';
-import { ingredients, recipeIngredients, recipes, substitutionGroups } from '../schema';
+import { newId, nowIso } from '../ids';
+import { ingredients, plannedMeals, recipeIngredients, recipes, substitutionGroups } from '../schema';
 
 export type Recipe = typeof recipes.$inferSelect;
 
@@ -81,4 +82,55 @@ export function getRecipeDetail(db: Db, id: string): RecipeDetail | undefined {
 
 export function listRecipeNames(db: Db): Map<string, string> {
   return new Map(db.select({ id: recipes.id, name: recipes.name }).from(recipes).all().map((r) => [r.id, r.name]));
+}
+
+export interface RecipeInput {
+  name: string;
+  servings: number;
+  activeMinutes: number;
+  totalMinutes: number;
+  mealTypes: MealType[];
+  equipment: string[];
+  dietFlags: string[];
+  tags: string[];
+  steps: string[];
+  leftoverFriendly: boolean;
+  maxLeftoverDays: number | null;
+  lines: { ingredientId: string; qty: number; unit: 'g' | 'ml' | 'db'; optional: boolean }[];
+}
+
+/** Creates (id omitted) or updates a user recipe with its ingredient list. Returns the id. */
+export function saveUserRecipe(db: Db, input: RecipeInput, id?: string): string {
+  const recipeId = id ?? `user-${newId().slice(0, 8)}`;
+  const { lines, ...fields } = input;
+  db.transaction((tx) => {
+    if (id) {
+      tx.update(recipes)
+        .set({ ...fields, source: 'user', updatedAt: nowIso() })
+        .where(eq(recipes.id, id))
+        .run();
+      tx.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id)).run();
+    } else {
+      tx.insert(recipes).values({ id: recipeId, ...fields, source: 'user' }).run();
+    }
+    lines.forEach((l, position) =>
+      tx
+        .insert(recipeIngredients)
+        .values({ recipeId, position, ingredientId: l.ingredientId, substitutionGroupId: null, qty: l.qty, unit: l.unit, optional: l.optional })
+        .run(),
+    );
+  });
+  return recipeId;
+}
+
+/** Whether a recipe appears in any plan (then it cannot be deleted, only excluded). */
+export function isRecipeUsed(db: Db, id: string): boolean {
+  return Boolean(db.select({ id: plannedMeals.id }).from(plannedMeals).where(eq(plannedMeals.recipeId, id)).get());
+}
+
+export function deleteUserRecipe(db: Db, id: string): void {
+  db.transaction((tx) => {
+    tx.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id)).run();
+    tx.delete(recipes).where(and(eq(recipes.id, id), eq(recipes.source, 'user'))).run();
+  });
 }

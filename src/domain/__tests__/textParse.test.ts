@@ -1,5 +1,5 @@
 import ingredientsJson from '../../../seed/ingredients.json';
-import { parseIngredientText, splitItems } from '../textParse';
+import { parseIngredientText, parseLine, splitItems } from '../textParse';
 import type { ParseIngredient } from '../textParse';
 
 const items: ParseIngredient[] = (ingredientsJson as Record<string, unknown>[]).map((i) => ({
@@ -65,5 +65,32 @@ describe('parseIngredientText', () => {
 
   it('keeps unknown items for review', () => {
     expect(one('2 db avokádó')).toMatchObject({ ingredientId: null, name: 'avokádó', qty: 2, unit: 'db' });
+  });
+});
+
+describe('volume for weighed foods', () => {
+  const items = [
+    { id: 'tejfol', name: 'Tejföl', aliases: [], defaultUnit: 'g' as const, unitWeightG: null, density: 1, typicalPackageQty: 330 },
+    { id: 'sajt', name: 'Sajt', aliases: [], defaultUnit: 'g' as const, unitWeightG: null, density: null, typicalPackageQty: 250 },
+  ];
+  it('converts dl with a known density', () => {
+    expect(parseLine('2 dl tejföl', items)).toMatchObject({ ingredientId: 'tejfol', qty: 200, qtyGuessed: false });
+  });
+  it('assumes about 1 g/ml without density and flags it', () => {
+    expect(parseLine('1 dl sajt', items)).toMatchObject({ ingredientId: 'sajt', qty: 100, qtyGuessed: true });
+  });
+});
+
+describe('kitchen measures', () => {
+  const items = [
+    { id: 'liszt', name: 'Liszt', aliases: [], defaultUnit: 'g' as const, unitWeightG: null, density: 0.55, typicalPackageQty: 1000 },
+    { id: 'so', name: 'Só', aliases: [], defaultUnit: 'g' as const, unitWeightG: null, density: null, typicalPackageQty: 1000 },
+  ];
+  it('reads tablespoons by volume', () => {
+    expect(parseLine('2 ek liszt', items)).toMatchObject({ ingredientId: 'liszt', qty: 16.5 });
+  });
+  it('reads teaspoons and pinches', () => {
+    expect(parseLine('1 csipet só', items)).toMatchObject({ ingredientId: 'so', qty: 0.5 });
+    expect(parseLine('1 teáskanál só', items)).toMatchObject({ ingredientId: 'so', qty: 5 });
   });
 });

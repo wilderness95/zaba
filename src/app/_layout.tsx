@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DbGate } from '@/ui/DbGate';
 import { FeedbackProvider } from '@/ui/Feedback';
+import { ReminderSync } from '@/ui/ReminderSync';
 import { darkTheme, lightTheme, navigationTheme } from '@/ui/theme';
 
 export default function RootLayout() {
@@ -21,6 +22,7 @@ export default function RootLayout() {
         <ThemeProvider value={navigationTheme(theme, dark)}>
         <DbGate>
           <FeedbackProvider>
+            <ReminderSync />
             <Stack screenOptions={{ headerBackTitle: 'Vissza' }}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             </Stack>

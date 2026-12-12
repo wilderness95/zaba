@@ -61,7 +61,7 @@ export function ParsedReviewList({ rows, onChange, ingredients, onIngredientCrea
             <Card.Content style={styles.gap}>
               <View style={styles.header}>
                 <Text variant="bodySmall" style={styles.raw} numberOfLines={1}>
-                  „{row.raw}”
+                  {row.raw ? `„${row.raw}”` : ''}
                 </Text>
                 <IconButton icon="delete-outline" size={20} onPress={() => onChange(rows.filter((r) => r.key !== row.key))} accessibilityLabel="Sor törlése" />
               </View>

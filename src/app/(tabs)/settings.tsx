@@ -13,6 +13,14 @@ import type { Equipment, MealType, Settings } from '@/domain/types';
 import { IngredientPicker } from '@/ui/IngredientPicker';
 import { Stepper } from '@/ui/Stepper';
 import { ToggleChip } from '@/ui/ToggleChip';
+import { createBackup, parseBackup, restoreBackup, summarizeBackup, type Backup } from '@/services/backup';
+import { pickBackupFile, saveBackupFile } from '@/services/backupFile';
+import { ConfirmDialog } from '@/ui/ConfirmDialog';
+import { emitDataChanged } from '@/ui/dataEvents';
+import { useFeedback } from '@/ui/Feedback';
+import { todayIso } from '@/domain/dates';
+import { notificationsSupported, requestNotificationPermission } from '@/services/notify';
+import { syncReminders } from '@/services/reminders';
 
 const MEAL_TYPES: { value: MealType; label: string }[] = [
   { value: 'breakfast', label: 'Reggeli' },
@@ -29,6 +37,11 @@ const EQUIPMENT: { value: Equipment; label: string }[] = [
 ];
 
 const toggle = <T,>(list: T[], item: T): T[] => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+const formatLocalDateTime = (iso: string) => {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return Number.isNaN(d.getTime()) ? iso : `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}. ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 const optText = (n: number | null) => (n === null ? '' : formatNumber(n));
 
 export default function SettingsScreen() {
@@ -46,6 +59,39 @@ export default function SettingsScreen() {
   const [toleranceText, setToleranceText] = useState(formatNumber(s.kcalTolerance));
 
   const update = (patch: Partial<Settings>) => setS((prev) => ({ ...prev, ...patch }));
+  const { notify } = useFeedback();
+  const [pendingRestore, setPendingRestore] = useState<Backup | null>(null);
+
+  const loadFresh = () => {
+    const fresh = getSettings(db);
+    setSaved(fresh);
+    setS(fresh);
+    setRatioText(formatNumber(fresh.childPortionRatio));
+    setBudgetText(optText(fresh.weeklyBudgetHuf));
+    setKcalText(optText(fresh.kcalTarget));
+    setToleranceText(formatNumber(fresh.kcalTolerance));
+    setIngredients(listIngredients(db));
+  };
+
+  const exportData = async () => {
+    try {
+      const text = JSON.stringify(createBackup(db));
+      const result = await saveBackupFile(`zaba-mentes-${todayIso()}.json`, text);
+      notify(result === 'shared' ? 'A mentés elkészült.' : 'A megosztás itt nem érhető el.');
+    } catch (e) {
+      notify(`Nem sikerült a mentés: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
+  const importData = async () => {
+    try {
+      const text = await pickBackupFile();
+      if (text === null) return;
+      setPendingRestore(parseBackup(text));
+    } catch (e) {
+      notify(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   // The tab stays mounted: pick up changes made elsewhere (setup wizard) unless there are unsaved edits.
   const sRef = useRef(s);
@@ -87,6 +133,7 @@ export default function SettingsScreen() {
     saveSettings(db, next);
     setSaved(next);
     setS(next);
+    void syncReminders(db);
     setSnack(true);
   };
 
@@ -294,6 +341,54 @@ export default function SettingsScreen() {
         </Card>
 
         <Card mode="outlined">
+          <Card.Title title="Emlékeztető" />
+          <Card.Content style={styles.gap}>
+            <View style={styles.switchRow}>
+              <View style={styles.flex}>
+                <Text>Reggeli értesítés</Text>
+                <Text variant="bodySmall" style={styles.muted}>
+                  {notificationsSupported
+                    ? 'Mi jár le ma és holnap, és mit főzöl aznap.'
+                    : 'Csak a telefonos appban érhető el.'}
+                </Text>
+              </View>
+              <Switch
+                value={s.remindersEnabled}
+                disabled={!notificationsSupported}
+                onValueChange={async (on) => {
+                  if (on && !(await requestNotificationPermission())) {
+                    notify('Az értesítések nincsenek engedélyezve. A telefon beállításaiban kapcsolhatod be.');
+                    return;
+                  }
+                  update({ remindersEnabled: on });
+                }}
+              />
+            </View>
+            {s.remindersEnabled && (
+              <Stepper label="Időpont" value={s.reminderHour} onChange={(reminderHour) => update({ reminderHour })} min={5} max={12} suffix="óra" />
+            )}
+          </Card.Content>
+        </Card>
+
+        <Card mode="outlined">
+          <Card.Title title="Adatmentés" />
+          <Card.Content style={styles.gap}>
+            <Text variant="bodySmall" style={styles.muted}>
+              Minden adat csak ezen az eszközön van. Ments időnként fájlba (pl. Drive-ra vagy magadnak e-mailben), hogy telefoncserénél
+              se vesszen el a készlet, a terv és a saját receptek.
+            </Text>
+          </Card.Content>
+          <Card.Actions>
+            <Button icon="upload-outline" onPress={importData}>
+              Visszatöltés
+            </Button>
+            <Button mode="contained-tonal" icon="content-save-outline" onPress={exportData}>
+              Mentés fájlba
+            </Button>
+          </Card.Actions>
+        </Card>
+
+        <Card mode="outlined">
           <Card.Title title="Receptek és kezdés" />
           <Card.Content style={styles.gap}>
             <Text variant="bodySmall" style={styles.muted}>
@@ -318,6 +413,34 @@ export default function SettingsScreen() {
           {dirty ? 'Mentés' : 'Elmentve'}
         </Button>
       </View>
+
+      <ConfirmDialog
+        visible={pendingRestore !== null}
+        title="Visszatöltöd a mentést?"
+        message={
+          pendingRestore
+            ? (() => {
+                const sum = summarizeBackup(pendingRestore);
+                return `Mentés ideje: ${formatLocalDateTime(sum.exportedAt)}. ${sum.pantry} készlettétel, ${sum.recipes} saját recept, ${sum.plans} terv. A mostani adatok helyére kerül, ez nem vonható vissza.`;
+              })()
+            : ''
+        }
+        confirmLabel="Visszatöltés"
+        onDismiss={() => setPendingRestore(null)}
+        onConfirm={() => {
+          const b = pendingRestore;
+          setPendingRestore(null);
+          if (!b) return;
+          try {
+            restoreBackup(db, b);
+            emitDataChanged();
+            loadFresh();
+            notify('Mentés visszatöltve.');
+          } catch (e) {
+            notify(`Nem sikerült visszatölteni: ${e instanceof Error ? e.message : String(e)}`);
+          }
+        }}
+      />
 
       <Snackbar visible={snack} onDismiss={() => setSnack(false)} duration={2000}>
         Beállítások elmentve

@@ -21,6 +21,8 @@ export const DEFAULT_SETTINGS: Settings = {
   favoriteRecipes: [],
   dislikedRecipes: [],
   onboarded: false,
+  remindersEnabled: false,
+  reminderHour: 8,
 };
 
 /** Fills missing keys (e.g. settings saved by an older app version) with defaults. */

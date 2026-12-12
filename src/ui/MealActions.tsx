@@ -4,9 +4,12 @@ import { ActivityIndicator, Button, Dialog, IconButton, List, Portal, Text } fro
 
 import { getDb } from '@/db/client';
 import type { PlannedMealRow } from '@/db/repositories/planRepo';
+import { formatShortDate } from '@/domain/dates';
 import { formatNumber } from '@/domain/format';
 import {
   cookMeal,
+  moveMeal,
+  moveTargets,
   reportLeftover,
   setLocked,
   skipMeal,
@@ -16,6 +19,7 @@ import {
   type SwapCandidate,
 } from '@/services/planService';
 import { useFeedback } from './Feedback';
+import { MEAL_LABELS } from './labels';
 import { Stepper } from './Stepper';
 
 interface Props {
@@ -30,6 +34,8 @@ export function MealActions({ meal, onChanged }: Props) {
   const [swapOpen, setSwapOpen] = useState(false);
   const [candidates, setCandidates] = useState<SwapCandidate[]>([]);
   const [leftoverOpen, setLeftoverOpen] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
+  const [targets, setTargets] = useState<PlannedMealRow[]>([]);
   const [leftover, setLeftover] = useState(meal.leftoverServings);
 
   const { withUndo } = useFeedback();
@@ -85,6 +91,16 @@ export function MealActions({ meal, onChanged }: Props) {
           <Button mode="text" onPress={() => act('Kihagyva, a terv többi részét újraterveztem.', () => skipMeal(db, meal.id))}>
             Kihagyom
           </Button>
+          {!isLeftover && (
+            <IconButton
+              icon="calendar-arrow-right"
+              onPress={() => {
+                setTargets(moveTargets(db, meal.id));
+                setMoveOpen(true);
+              }}
+              accessibilityLabel="Áthelyezés másik napra"
+            />
+          )}
           {!isLeftover && (
             <IconButton
               icon={meal.locked ? 'lock' : 'lock-open-variant-outline'}
@@ -151,6 +167,36 @@ export function MealActions({ meal, onChanged }: Props) {
           </Dialog.ScrollArea>
           <Dialog.Actions>
             <Button onPress={() => setSwapOpen(false)}>Mégse</Button>
+          </Dialog.Actions>
+        </Dialog>
+
+        <Dialog visible={moveOpen} onDismiss={() => setMoveOpen(false)} style={styles.dialog}>
+          <Dialog.Title>Melyikkel cseréljen helyet?</Dialog.Title>
+          <Dialog.ScrollArea>
+            <ScrollView>
+              <Text variant="bodySmall" style={[styles.muted, styles.pad]}>
+                A két étkezés helyet cserél, a maradékokat és a bevásárlólistát ehhez igazítom.
+              </Text>
+              {targets.length === 0 && <Text style={styles.pad}>Nincs olyan közelgő étkezés, amellyel helyet cserélhetne.</Text>}
+              {targets.map((t) => {
+                const label = `${formatShortDate(t.date, true)} ${MEAL_LABELS[t.mealType].toLowerCase()}`;
+                return (
+                  <List.Item
+                    key={t.id}
+                    title={label}
+                    description={t.recipeName}
+                    left={(p) => <List.Icon {...p} icon="calendar" />}
+                    onPress={() => {
+                      setMoveOpen(false);
+                      act(`Áthelyezve: ${meal.recipeName} → ${label}.`, () => moveMeal(db, meal.id, t.id));
+                    }}
+                  />
+                );
+              })}
+            </ScrollView>
+          </Dialog.ScrollArea>
+          <Dialog.Actions>
+            <Button onPress={() => setMoveOpen(false)}>Mégse</Button>
           </Dialog.Actions>
         </Dialog>
 

@@ -54,6 +54,13 @@ A seed formátuma és a generáló prompt: `docs/seed-prompt.md`. Expo-specifiku
   súly, csak az első főzésre), a nem kért recept kimarad a jelöltek közül.
 - **food_log:** minden felhasználás (főzés, „Elfogyott”) és kidobás ide kerül forintértékkel (`src/services/foodLog.ts`).
   Ebből készül a Ma képernyő pazarlásmérlege. Kidobáshoz a `discardPantryItem`-et használd, ne a sima törlést.
+- **Saját receptek:** `source = 'user'`, az id `user-` kezdetű (`saveUserRecipe`). Beépített recept „saját változata”
+  új user recept lesz, az eredeti pedig a nem kért receptek közé kerül. Tervben szereplő recept nem törölhető, csak kizárható.
+- **Adatmentés:** `src/services/backup.ts` (JSON, `format: 'zaba-backup'`, verzió). A seed adat nincs benne. Új tábla
+  vagy oszlop esetén a mentést és a visszatöltést is frissíteni kell. Fájlkezelés: `backupFile.ts` / `backupFile.web.ts`.
+- **Emlékeztetők:** helyi értesítések, csak telefonon (`notify.ts`, weben `notify.web.ts` üres). Az expo-notifications
+  lustán töltődik be. A `ReminderSync` a következő 7 nap reggeli üzenetét ütemezi újra induláskor, adatváltozáskor
+  és háttérbe lépéskor.
 - **Téma:** a világos és a sötét téma a rendszert követi (`src/ui/theme.ts`). Színt ne írj be fixen, a `useTheme()`-ből vedd.
 
 ## Konvenciók

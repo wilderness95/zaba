@@ -1,7 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
-import { Chip, Searchbar, Text, useTheme } from 'react-native-paper';
+import { Chip, FAB, Searchbar, Text, useTheme } from 'react-native-paper';
 
 import { getDb } from '@/db/client';
 import { normalizeText } from '@/domain/search';
@@ -90,6 +90,7 @@ export default function RecipesScreen() {
               {r.pref === 'favorite' && <Tag icon="heart" tone="good" label="kedvenc" />}
               {r.pref === 'disliked' && <Tag icon="thumb-down-outline" tone="bad" label="nem kérjük" />}
               {r.vegetarian && <Tag icon="leaf" label="vegetáriánus" />}
+              {r.recipeId.startsWith('user-') && <Tag icon="account-outline" label="saját" />}
               {!r.fitsSettings && <Tag icon="cog-outline" tone="bad" label="nem illik a beállításokhoz" />}
             </View>
             {r.missing.length > 0 && (
@@ -100,12 +101,14 @@ export default function RecipesScreen() {
           </Pressable>
         )}
       />
+      <FAB icon="plus" label="Új recept" style={styles.fab} onPress={() => router.push('/recipe/edit')} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 10, paddingBottom: 48, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  fab: { position: 'absolute', right: 16, bottom: 16 },
+  container: { padding: 16, gap: 10, paddingBottom: 96, maxWidth: 720, width: '100%', alignSelf: 'center' },
   header: { gap: 10, marginBottom: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },

@@ -42,7 +42,8 @@
           "cameraPermission": "A kamera a blokkok lefotózásához kell.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "scheme": "zaba",
     "experiments": {

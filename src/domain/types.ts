@@ -30,4 +30,7 @@ export interface Settings {
   dislikedRecipes: string[];
   /** True once the first-run setup was completed or skipped. */
   onboarded: boolean;
+  /** Morning notification about expiring food and the day's meals (phone only). */
+  remindersEnabled: boolean;
+  reminderHour: number;
 }

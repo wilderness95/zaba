@@ -1,5 +1,5 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, Checkbox, Dialog, IconButton, List, Portal, Text, useTheme } from 'react-native-paper';
 
@@ -28,7 +28,11 @@ export default function RecipeScreen() {
   const meal = useMemo(() => (mealId ? getPlannedMeal(db, mealId) : undefined), [db, mealId, version]);
   // After "Csere" the meal points to another recipe.
   const recipeId = meal?.recipeId ?? id;
-  const recipe = useMemo(() => getRecipeDetail(db, recipeId), [db, recipeId]);
+  // Reload when coming back from the editor.
+  const [focusTick, setFocusTick] = useState(0);
+  useFocusEffect(useCallback(() => setFocusTick((t) => t + 1), []));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const recipe = useMemo(() => getRecipeDetail(db, recipeId), [db, recipeId, focusTick]);
   const allIngredients = useMemo(() => listIngredients(db), [db]);
   const names = useMemo(() => new Map(allIngredients.map((i) => [i.id, i.name])), [allIngredients]);
   const staples = useMemo(() => new Set(allIngredients.filter((i) => i.isStaple).map((i) => i.id)), [allIngredients]);
@@ -77,6 +81,13 @@ export default function RecipeScreen() {
                 iconColor={pref === 'favorite' ? theme.colors.error : undefined}
                 accessibilityLabel={pref === 'favorite' ? 'Kedvenc (koppints a visszavonáshoz)' : 'Kedvencnek jelölöm'}
                 onPress={() => togglePref('favorite')}
+              />
+              <IconButton
+                icon="pencil-outline"
+                accessibilityLabel={recipe.source === 'user' ? 'Recept szerkesztése' : 'Saját változat készítése'}
+                onPress={() =>
+                  router.push({ pathname: '/recipe/edit', params: recipe.source === 'user' ? { id: recipe.id } : { copyOf: recipe.id } })
+                }
               />
               <IconButton
                 icon={pref === 'disliked' ? 'thumb-down' : 'thumb-down-outline'}

@@ -59,6 +59,18 @@ const UNITS: Record<string, { unit: Unit | 'pkg'; factor: number }> = {
   deci: { unit: 'ml', factor: 100 },
   l: { unit: 'ml', factor: 1000 },
   liter: { unit: 'ml', factor: 1000 },
+  // Kitchen measures (recipes): spoons and cups by volume.
+  ek: { unit: 'ml', factor: 15 },
+  evokanal: { unit: 'ml', factor: 15 },
+  evokanalnyi: { unit: 'ml', factor: 15 },
+  kk: { unit: 'ml', factor: 5 },
+  teaskanal: { unit: 'ml', factor: 5 },
+  teaskanalnyi: { unit: 'ml', factor: 5 },
+  mk: { unit: 'ml', factor: 2 },
+  mokkaskanal: { unit: 'ml', factor: 2 },
+  bogre: { unit: 'ml', factor: 250 },
+  csesze: { unit: 'ml', factor: 250 },
+  csipet: { unit: 'g', factor: 0.5 },
   db: { unit: 'db', factor: 1 },
   darab: { unit: 'db', factor: 1 },
   gerezd: { unit: 'db', factor: 1 },
@@ -199,6 +211,11 @@ export function parseLine<T extends ParseIngredient>(raw: string, items: T[]): P
     if (qty === null) guessed = true;
   } else {
     qty = convertQty(amount * unitInfo.factor, unitInfo.unit, ing.defaultUnit, ing);
+    if (qty === null && (unitInfo.unit === 'ml' || unitInfo.unit === 'g') && ing.defaultUnit !== 'db') {
+      // Volume given for a weighed food (or the other way round) without a known density: about 1 g/ml.
+      qty = amount * unitInfo.factor;
+      guessed = true;
+    }
     if (qty === null) guessed = true;
   }
   // Implausible amounts (typos, OCR noise) fall back to one package and get flagged.

@@ -108,6 +108,38 @@ export function swapMeal(db: Db, mealId: string, recipeId: string): void {
   replanFromToday(db);
 }
 
+/** Meals a planned meal can trade places with: upcoming, cooked from scratch, and fitting each other's meal type. */
+export function moveTargets(db: Db, mealId: string): PlannedMealRow[] {
+  const meal = getPlannedMeal(db, mealId);
+  const plan = getActivePlan(db);
+  if (!meal || !plan) return [];
+  const recipes = new Map(listRecipesForPlanner(db).map((r) => [r.id, r]));
+  const fits = (recipeId: string, mealType: MealType) => recipes.get(recipeId)?.mealTypes.includes(mealType) ?? false;
+  const today = todayIso();
+  return listPlannedMeals(db, plan.id).filter(
+    (m) =>
+      m.id !== meal.id &&
+      m.status === 'planned' &&
+      !m.isLeftoverOf &&
+      m.date >= today &&
+      fits(meal.recipeId, m.mealType) &&
+      fits(m.recipeId, meal.mealType),
+  );
+}
+
+/**
+ * Swaps two meals (e.g. "today's dinner on Thursday instead"). Both get locked so they stay put,
+ * then the rest is replanned: leftovers and the shopping list follow the new order.
+ */
+export function moveMeal(db: Db, mealId: string, targetId: string): void {
+  const a = getPlannedMeal(db, mealId);
+  const b = getPlannedMeal(db, targetId);
+  if (!a || !b) return;
+  updatePlannedMeal(db, a.id, { recipeId: b.recipeId, cookServings: b.cookServings || b.servings, locked: true });
+  updatePlannedMeal(db, b.id, { recipeId: a.recipeId, cookServings: a.cookServings || a.servings, locked: true });
+  replanFromToday(db);
+}
+
 export interface SwapCandidate {
   recipeId: string;
   name: string;
