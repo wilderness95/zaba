@@ -15,3 +15,14 @@ describe('format', () => {
   });
   it('formats forints', () => expect(formatHuf(12345.6)).toMatch(/^12\s?346 Ft$/));
 });
+
+import { formatCookingQty } from '../format';
+
+describe('formatCookingQty', () => {
+  it('rounds to measurable amounts', () => {
+    expect(formatCookingQty(0.63, 'db')).toBe('0,5 db');
+    expect(formatCookingQty(1.25, 'db')).toBe('1,5 db');
+    expect(formatCookingQty(312.5, 'g')).toBe('315 g');
+    expect(formatCookingQty(9.38, 'ml')).toBe('9 ml');
+  });
+});

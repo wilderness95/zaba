@@ -1,6 +1,14 @@
 import { sql } from 'drizzle-orm';
 import { integer, real, sqliteTable, text, primaryKey } from 'drizzle-orm/sqlite-core';
 
+export interface PlannedMealDetails {
+  ingredients: { ingredientId: string; qty: number; unit: 'g' | 'ml' | 'db'; source: 'pantry' | 'purchase' }[];
+  kcalPerPortion: number | null;
+  costHuf: number;
+  activeMinutes: number;
+  makesLeftover: boolean;
+}
+
 /** Shared columns: every record has an id and timestamps so a later sync can be added. */
 const timestamps = {
   createdAt: text('created_at')
@@ -137,6 +145,10 @@ export const plannedMeals = sqliteTable('planned_meals', {
   isLeftoverOf: text('is_leftover_of'),
   locked: integer('locked', { mode: 'boolean' }).notNull().default(false),
   status: text('status', { enum: ['planned', 'cooked', 'skipped'] }).notNull().default('planned'),
+  /** Cooked portions (0 for a leftover meal). */
+  cookServings: real('cook_servings').notNull().default(0),
+  /** Planner output for display: ingredients used, kcal, cost, minutes. */
+  details: text('details', { mode: 'json' }).$type<PlannedMealDetails>(),
   ...timestamps,
 });
 
@@ -153,7 +165,11 @@ export const shoppingItems = sqliteTable('shopping_items', {
   qty: real('qty').notNull(),
   unit: text('unit', { enum: ['g', 'ml', 'db'] }).notNull(),
   costHuf: real('cost_huf'),
+  shopDate: text('shop_date'),
+  isStaple: integer('is_staple', { mode: 'boolean' }).notNull().default(false),
   checked: integer('checked', { mode: 'boolean' }).notNull().default(false),
+  /** Pantry item created when the line was ticked off (removed again on untick). */
+  pantryItemId: text('pantry_item_id'),
   ...timestamps,
 });
 

@@ -26,3 +26,14 @@ export function formatHuf(n: number): string {
 }
 
 export const UNIT_LABELS: Record<Unit, string> = { g: 'g', ml: 'ml', db: 'db' };
+
+/** Rounds a recipe quantity to something measurable: pieces to ½, grams/ml to 5 (or 1 below 20). */
+export function roundForCooking(qty: number, unit: Unit): number {
+  if (unit === 'db') return Math.max(0.5, Math.round(qty * 2) / 2);
+  if (qty < 20) return Math.max(1, Math.round(qty));
+  return Math.round(qty / 5) * 5;
+}
+
+export function formatCookingQty(qty: number, unit: Unit): string {
+  return formatQty(roundForCooking(qty, unit), unit);
+}

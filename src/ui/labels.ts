@@ -16,3 +16,19 @@ export const UNIT_OPTIONS: { value: Unit; label: string }[] = [
   { value: 'ml', label: 'ml' },
   { value: 'db', label: 'db' },
 ];
+
+import type { MealType } from '@/domain/types';
+
+export const MEAL_LABELS: Record<MealType, string> = {
+  breakfast: 'Reggeli',
+  lunch: 'Ebéd',
+  dinner: 'Vacsora',
+  snack: 'Nasi',
+};
+
+export const MEAL_ICONS: Record<MealType, string> = {
+  breakfast: 'coffee-outline',
+  lunch: 'food-outline',
+  dinner: 'food-variant',
+  snack: 'food-apple-outline',
+};

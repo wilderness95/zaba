@@ -8,6 +8,13 @@
       "when": 1797106221105,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797108493470,
+      "tag": "0001_plan_details",
+      "breakpoints": true
     }
   ]
 }
