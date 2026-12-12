@@ -7,10 +7,13 @@ import { getDb } from '@/db/client';
 import { listIngredients, type Ingredient } from '@/db/repositories/ingredientRepo';
 import { deleteProduct, getProduct, saveProduct } from '@/db/repositories/productRepo';
 import { formatNumber, parseDecimal } from '@/domain/format';
+import type { OffProduct } from '@/domain/off';
+import { matchIngredient } from '@/domain/textParse';
 import type { Unit } from '@/domain/types';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { IngredientPicker } from '@/ui/IngredientPicker';
 import { UNIT_OPTIONS } from '@/ui/labels';
+import { OffSearchDialog } from '@/ui/OffSearchDialog';
 import { Placeholder } from '@/ui/Placeholder';
 
 const numText = (n: number | null | undefined) => (n == null ? '' : formatNumber(n));
@@ -39,6 +42,7 @@ export default function ProductEditScreen() {
   const [favorite, setFavorite] = useState(existing?.favorite ?? true);
   const [submitted, setSubmitted] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [offOpen, setOffOpen] = useState(false);
 
   if (!isNew && !existing) return <Placeholder title="Ez a termék már nincs meg" />;
 
@@ -62,6 +66,25 @@ export default function ProductEditScreen() {
     if (!protein && ing.protein != null) setProtein(formatNumber(ing.protein));
     if (!carbs && ing.carbs != null) setCarbs(formatNumber(ing.carbs));
     if (!fat && ing.fat != null) setFat(formatNumber(ing.fat));
+  };
+
+  /** Fills the form from an Open Food Facts product (keeps the price, which OFF does not know). */
+  const applyOff = (p: OffProduct) => {
+    setOffOpen(false);
+    setName(p.brand && !p.name.toLowerCase().includes(p.brand.toLowerCase()) ? `${p.brand} ${p.name}` : p.name);
+    if (p.packageQty && p.unit) {
+      setPackageQty(formatNumber(p.packageQty));
+      setUnit(p.unit);
+    }
+    setKcal(numText(p.kcalPer100));
+    setProtein(numText(p.protein));
+    setCarbs(numText(p.carbs));
+    setFat(numText(p.fat));
+    setBarcode(p.code);
+    if (!ingredient) {
+      const match = matchIngredient(ingredients.map((i) => ({ ...i, aliases: i.aliases ?? [] })), p.name);
+      if (match) setIngredient(ingredients.find((i) => i.id === match.id) ?? null);
+    }
   };
 
   const save = () => {
@@ -98,6 +121,10 @@ export default function ProductEditScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: isNew ? 'Új kedvenc termék' : 'Termék szerkesztése' }} />
+
+      <Button mode="outlined" icon="database-search-outline" onPress={() => setOffOpen(true)}>
+        Keresés az Open Food Facts-ben
+      </Button>
 
       <IngredientPicker
         ingredients={ingredients}
@@ -153,6 +180,10 @@ export default function ProductEditScreen() {
         <Button mode="text" textColor="#B00020" onPress={() => setConfirmOpen(true)}>
           Törlés
         </Button>
+      )}
+
+      {offOpen && (
+        <OffSearchDialog visible initialQuery={name || ingredient?.name || ''} onDismiss={() => setOffOpen(false)} onPick={applyOff} />
       )}
 
       <ConfirmDialog

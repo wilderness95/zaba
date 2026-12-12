@@ -116,6 +116,7 @@ export default function PantryScreen() {
           actions={[
             { icon: 'pencil-plus-outline', label: 'Kézzel', onPress: () => router.push('/pantry/add') },
             { icon: 'text-box-plus-outline', label: 'Szövegből', onPress: () => router.push('/pantry/text') },
+            { icon: 'barcode-scan', label: 'Vonalkóddal', onPress: () => router.push('/pantry/barcode') },
           ]}
         />
       </Portal>

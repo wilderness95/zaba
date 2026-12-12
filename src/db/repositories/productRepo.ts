@@ -62,3 +62,7 @@ export function deleteProduct(db: Db, id: string): void {
     tx.delete(products).where(eq(products.id, id)).run();
   });
 }
+
+export function getProductByBarcode(db: Db, barcode: string): Product | undefined {
+  return db.select().from(products).where(eq(products.barcode, barcode)).get();
+}
