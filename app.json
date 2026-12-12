@@ -34,6 +34,14 @@
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "A blokk fotójának kiválasztásához kell.",
+          "cameraPermission": "A kamera a blokkok lefotózásához kell.",
+          "microphonePermission": false
+        }
       ]
     ],
     "scheme": "zaba",

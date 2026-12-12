@@ -37,6 +37,14 @@ A seed formátuma és a generáló prompt: `docs/seed-prompt.md`. Expo-specifiku
 - Mennyiségek: minden alapanyagnak van `default_unit`-ja (g / ml / db), és az átváltás `unit_weight_g` /
   `density` alapján történik (`src/domain/units.ts`).
 - Ha a séma JSON mezői tömbök, Drizzle `mode: 'json'` oszlopokban tárolódnak.
+- **OCR:** `src/services/ocr.ts` (natív, ML Kit) és `ocr.web.ts` (Tesseract.js, magyar nyelvi adat CDN-ről).
+  Az ML Kit natív modul, az **Expo Go nem tartalmazza**, ezért telefonon csak development buildben
+  (`npx expo run:android` / EAS) működik. Expo Go-ban a képernyő ezt kiírja. Lustán töltődik be.
+- **Open Food Facts:** `src/services/openFoodFacts.ts`. A keresés a search-a-licious szolgáltatással megy,
+  tartalékként a klasszikus `cgi/search.pl` végponttal (ez gyakran 503-at ad). Percenként kb. 10 keresés.
+- A tervező súlyai a `src/domain/planner/context.ts` `DEFAULT_WEIGHTS`-ben vannak. A változatossági
+  büntetések azért magasak, mert különben a kiszerelés-maradékok miatt ugyanaz a recept nyerne.
+- Weben a pressable elemekbe (List.Item, Card onPress) ne tegyél Chipet: ez egymásba ágyazott gombot ad.
 
 ## Konvenciók
 - A UI-szövegek magyarul, a kód, a változónevek és a kommentek angolul.

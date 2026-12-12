@@ -141,9 +141,11 @@ export function parseLine<T extends ParseIngredient>(raw: string, items: T[]): P
   let amount: number | null = null;
   let unitInfo: { unit: Unit | 'pkg'; factor: number } | null = null;
   const nameTokens: string[] = [];
+  // A number followed by a unit ("330 g") wins over a bare number elsewhere ("Tej 2,8% 1 l", OCR noise).
+  const pairAt = tokens.findIndex((t, i) => parseNumber(t) !== null && i + 1 < tokens.length && unitOf(tokens[i + 1]!) !== null);
   for (let i = 0; i < tokens.length; i++) {
     const tok = tokens[i]!;
-    const num: number | null = amount === null ? parseNumber(tok) : null;
+    const num: number | null = amount === null && (pairAt < 0 || i === pairAt) ? parseNumber(tok) : null;
     if (num !== null) {
       // "egy" inside a name is rare; accept it as a number only before a unit or at the start.
       amount = num;
