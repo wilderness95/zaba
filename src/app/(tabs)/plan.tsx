@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Button, Card, Chip, List, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Button, Card, List, Text, useTheme } from 'react-native-paper';
 
 import { getDb } from '@/db/client';
 import { getActivePlan, getPlanSummary, listPlannedMeals } from '@/db/repositories/planRepo';
@@ -12,6 +12,7 @@ import { useFeedback } from '@/ui/Feedback';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { MealListItem } from '@/ui/MealListItem';
 import { Stepper } from '@/ui/Stepper';
+import { Tag } from '@/ui/Tag';
 import { useFocusData } from '@/ui/useFocusData';
 
 export default function PlanScreen() {
@@ -33,6 +34,7 @@ export default function PlanScreen() {
   const [error, setError] = useState<string | null>(null);
   const [confirmNew, setConfirmNew] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [showPast, setShowPast] = useState(false);
 
   if (!data) return null;
   const { plan, settings, summary, meals } = data;
@@ -76,6 +78,49 @@ export default function PlanScreen() {
   );
 
   const dates = plan ? Array.from({ length: plan.days }, (_, i) => addDays(plan.startDate, i)) : [];
+  const pastDates = dates.filter((d) => d < today);
+  const upcomingDates = dates.filter((d) => d >= today);
+
+  const dayCard = (date: string) => {
+    const dayMeals = meals.filter((m) => m.date === date);
+    // From the meals themselves, so cooked and swapped meals count too (the summary is from planning time).
+    const eaten = dayMeals.filter((m) => m.status !== 'skipped' && m.details?.kcalPerPortion);
+    const kcal = eaten.length ? eaten.reduce((a, m) => a + (m.details?.kcalPerPortion ?? 0), 0) : null;
+    const minutes = dayMeals.filter((m) => !m.isLeftoverOf && m.status !== 'skipped').reduce((a, m) => a + (m.details?.activeMinutes ?? 0), 0);
+    const leftovers = dayMeals.filter((m) => m.isLeftoverOf).length;
+    const isToday = date === today;
+    const allDone = dayMeals.length > 0 && dayMeals.every((m) => m.status !== 'planned');
+    return (
+      <Card
+        key={date}
+        mode={isToday ? 'elevated' : 'outlined'}
+        style={[styles.dayCard, isToday && { borderColor: theme.colors.primary, borderWidth: 2 }, date < today && styles.past]}
+      >
+        <View style={styles.dayHeader}>
+          <View style={styles.flex}>
+            <Text variant="titleMedium">
+              {isToday ? 'Ma, ' : date === addDays(today, 1) ? 'Holnap, ' : ''}
+              {formatShortDate(date, true)}
+            </Text>
+            <Text variant="bodySmall" style={styles.muted}>
+              {[
+                minutes > 0 ? `${minutes} perc főzés` : 'nincs főzés',
+                leftovers > 0 ? `${leftovers} maradék` : null,
+                kcal ? `${Math.round(kcal)} kcal/fő` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+          </View>
+          {allDone && <Tag tone="good" icon="check-all" label="kész" />}
+        </View>
+        {dayMeals.length === 0 && <Text style={[styles.muted, styles.pad]}>Nincs tervezett étkezés.</Text>}
+        {dayMeals.map((m) => (
+          <MealListItem key={m.id} meal={m} />
+        ))}
+      </Card>
+    );
+  };
   const avgKcal = summary
     ? (() => {
         const known = summary.kcalPerAdultByDay.filter((k): k is number => k !== null);
@@ -148,22 +193,31 @@ export default function PlanScreen() {
         </Card>
       )}
 
-      {plan &&
-        dates.map((date) => {
-          const dayMeals = meals.filter((m) => m.date === date);
-          return (
-            <View key={date}>
-              <View style={styles.dayHeader}>
-                <Text variant="titleMedium">{formatShortDate(date, true)}</Text>
-                {date === today && <Chip compact>ma</Chip>}
-              </View>
-              {dayMeals.length === 0 && <Text style={styles.muted}>Nincs tervezett étkezés.</Text>}
-              {dayMeals.map((m) => (
-                <MealListItem key={m.id} meal={m} />
-              ))}
-            </View>
-          );
-        })}
+      {plan && !showForm && pastDates.length > 0 && (
+        <List.Accordion
+          title={`Korábbi napok (${pastDates.length})`}
+          left={(p) => <List.Icon {...p} icon="history" />}
+          expanded={showPast}
+          onPress={() => setShowPast((v) => !v)}
+          style={styles.accordion}
+        >
+          {pastDates.map((date) => dayCard(date))}
+        </List.Accordion>
+      )}
+      {plan && !showForm && upcomingDates.map((date) => dayCard(date))}
+      {plan && !showForm && upcomingDates.length === 0 && (
+        <Card mode="outlined">
+          <Card.Content style={styles.gap}>
+            <Text variant="titleMedium">Lejárt a terv</Text>
+            <Text style={styles.muted}>Készíts újat: a mostani készletből indul, és a maradékokat is beleszámolja.</Text>
+          </Card.Content>
+          <Card.Actions>
+            <Button mode="contained" icon="auto-fix" onPress={() => setShowForm(true)}>
+              Új terv
+            </Button>
+          </Card.Actions>
+        </Card>
+      )}
 
       <ConfirmDialog
         visible={confirmNew}
@@ -203,5 +257,10 @@ const styles = StyleSheet.create({
   busy: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', padding: 8 },
   stats: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1 },
-  dayHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  dayHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
+  dayCard: { overflow: 'hidden' },
+  past: { opacity: 0.75 },
+  pad: { paddingHorizontal: 16, paddingBottom: 12 },
+  flex: { flex: 1 },
+  accordion: { backgroundColor: 'transparent' },
 });

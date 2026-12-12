@@ -29,6 +29,22 @@ describe('RuleBasedPlanner', () => {
     expect(result.meals.map((m) => m.recipeId)).not.toContain('rakott-krumpli');
   });
 
+  it('never plans a disliked recipe and plans favourites more often', () => {
+    const base = planner.plan(seedInput());
+    const top = base.meals.find((m) => !m.isLeftover)!.recipeId;
+    const disliked = planner.plan(seedInput({ settings: { dislikedRecipes: [top] } }));
+    expect(disliked.meals.map((m) => m.recipeId)).not.toContain(top);
+
+    // Favourites outweigh some extra cost, not everything: most of them should make it into the plan.
+    const unused = seedInput()
+      .recipes.filter((r) => r.mealTypes.includes('dinner') && !base.meals.some((m) => m.recipeId === r.id) && r.activeMinutes <= 60)
+      .slice(0, 4);
+    const hits = unused.filter((r) =>
+      planner.plan(seedInput({ settings: { favoriteRecipes: [r.id] } })).meals.some((m) => m.recipeId === r.id),
+    );
+    expect(hits.length).toBeGreaterThanOrEqual(2);
+  });
+
   it('rounds purchases up to whole packages of the favorite product', () => {
     const result = planner.plan(seedInput());
     for (const line of result.shopping.filter((s) => s.productId)) {

@@ -1,7 +1,7 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Card, Checkbox, Dialog, List, Portal, Text } from 'react-native-paper';
+import { Button, Card, Checkbox, Dialog, IconButton, List, Portal, Text, useTheme } from 'react-native-paper';
 
 import { getDb } from '@/db/client';
 import { listIngredients } from '@/db/repositories/ingredientRepo';
@@ -14,6 +14,7 @@ import { listPantry } from '@/db/repositories/pantryRepo';
 import { effectiveExpiry } from '@/domain/expiry';
 import { todayIso } from '@/domain/dates';
 import { plannableSlots, swapMeal } from '@/services/planService';
+import { recipePref, setRecipePref, type RecipePref } from '@/services/recipePrefs';
 import { useFeedback } from '@/ui/Feedback';
 import { MealActions } from '@/ui/MealActions';
 import { Tag } from '@/ui/Tag';
@@ -42,7 +43,23 @@ export default function RecipeScreen() {
   }, [db]);
   const [doneSteps, setDoneSteps] = useState<Set<number>>(new Set());
   const [planOpen, setPlanOpen] = useState(false);
-  const { withUndo } = useFeedback();
+  const { withUndo, notify } = useFeedback();
+  const theme = useTheme();
+  const [prefVersion, setPrefVersion] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const pref = useMemo(() => recipePref(db, recipeId), [db, recipeId, prefVersion]);
+  const togglePref = (p: Exclude<RecipePref, null>) => {
+    const next = pref === p ? null : p;
+    setRecipePref(db, recipeId, next);
+    setPrefVersion((v) => v + 1);
+    notify(
+      next === 'favorite'
+        ? 'Kedvenc: a következő tervekbe gyakrabban beteszem.'
+        : next === 'disliked'
+          ? 'Rendben, a következő tervezéstől nem kerül bele.'
+          : 'Visszaállítva.',
+    );
+  };
 
   if (!recipe) return <Placeholder title="Ez a recept nem található" />;
 
@@ -50,7 +67,31 @@ export default function RecipeScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Stack.Screen options={{ title: recipe.name }} />
+      <Stack.Screen
+        options={{
+          title: recipe.name,
+          headerRight: () => (
+            <View style={styles.headerActions}>
+              <IconButton
+                icon={pref === 'favorite' ? 'heart' : 'heart-outline'}
+                iconColor={pref === 'favorite' ? theme.colors.error : undefined}
+                accessibilityLabel={pref === 'favorite' ? 'Kedvenc (koppints a visszavonáshoz)' : 'Kedvencnek jelölöm'}
+                onPress={() => togglePref('favorite')}
+              />
+              <IconButton
+                icon={pref === 'disliked' ? 'thumb-down' : 'thumb-down-outline'}
+                accessibilityLabel={pref === 'disliked' ? 'Nem kérjük (koppints a visszavonáshoz)' : 'Ezt ne tervezd be'}
+                onPress={() => togglePref('disliked')}
+              />
+            </View>
+          ),
+        }}
+      />
+      {pref === 'disliked' && (
+        <Text variant="bodySmall" style={{ color: theme.colors.error }}>
+          Ezt a receptet a tervező nem használja. A 👎 újbóli megnyomásával visszaállíthatod.
+        </Text>
+      )}
       <Text variant="headlineSmall">{recipe.name}</Text>
       <View style={styles.chips}>
         <Tag icon="clock-outline" tone="good" label={`${recipe.activeMinutes} perc munka${recipe.totalMinutes > recipe.activeMinutes ? `, ${recipe.totalMinutes} perc összesen` : ''}`} />
@@ -58,11 +99,23 @@ export default function RecipeScreen() {
           <Tag key={t} label={t} />
         ))}
       </View>
-      {!meal && (
-        <Button mode="contained" icon="calendar-plus" onPress={() => setPlanOpen(true)}>
-          Betervezem
-        </Button>
-      )}
+      <View style={styles.actions}>
+        {!meal?.isLeftoverOf && (
+          <Button
+            mode={meal ? 'contained' : 'contained-tonal'}
+            icon="chef-hat"
+            style={styles.flex}
+            onPress={() => router.push({ pathname: '/cook/[id]', params: meal ? { id: recipe.id, mealId: meal.id } : { id: recipe.id } })}
+          >
+            Főző mód
+          </Button>
+        )}
+        {!meal && (
+          <Button mode="contained" icon="calendar-plus" style={styles.flex} onPress={() => setPlanOpen(true)}>
+            Betervezem
+          </Button>
+        )}
+      </View>
 
       {meal && (
         <Card mode="outlined">
@@ -200,6 +253,8 @@ const styles = StyleSheet.create({
   stepLabel: { textAlign: 'left' },
   stepDone: { textDecorationLine: 'line-through', opacity: 0.5 },
   dialog: { maxHeight: '80%' },
+  headerActions: { flexDirection: 'row' },
+  actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   pad: { padding: 16 },
   flex: { flex: 1 },
 });

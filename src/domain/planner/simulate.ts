@@ -456,6 +456,8 @@ function varietyPenalty(ctx: PlannerContext, s: State, recipeId: string, day: nu
   if (leftover) return penalty;
   if (previousDay) penalty += ctx.weights.repeatConsecutive;
   if (count >= 2) penalty += ctx.weights.repeatExtra;
+  // A liked dish is worth some extra cost, but never beats the variety rules.
+  if (ctx.favorites.has(recipeId) && count === 0) penalty -= ctx.weights.favorite;
   return penalty;
 }
 

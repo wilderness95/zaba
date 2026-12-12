@@ -166,7 +166,10 @@ export interface RecipeCard extends SwapCandidate {
   tags: string[];
   /** False when the settings rule it out (equipment, diet, excluded ingredient, cooking time). */
   fitsSettings: boolean;
+  pref: 'favorite' | 'disliked' | null;
 }
+
+const rank = (r: RecipeCard) => (r.pref === 'disliked' ? 3 : !r.fitsSettings ? 2 : r.pref === 'favorite' ? 0 : 1);
 
 /** All recipes for browsing, with how much of each is at home. */
 export function browseRecipes(db: Db): RecipeCard[] {
@@ -187,10 +190,11 @@ export function browseRecipes(db: Db): RecipeCard[] {
       tags: extra.get(r.id)?.tags ?? [],
       mealTypes: r.mealTypes,
       vegetarian: r.dietFlags.includes('vegetarian'),
-      fitsSettings: allowed.has(r.id),
+      fitsSettings: allowed.has(r.id) || input.settings.dislikedRecipes.includes(r.id),
+      pref: input.settings.favoriteRecipes.includes(r.id) ? ('favorite' as const) : input.settings.dislikedRecipes.includes(r.id) ? ('disliked' as const) : null,
       ...coverageOf(r, ctx, home, groupNames),
     }))
-    .sort((a, b) => Number(b.fitsSettings) - Number(a.fitsSettings) || b.coverage - a.coverage || a.name.localeCompare(b.name, 'hu'));
+    .sort((a, b) => rank(a) - rank(b) || b.coverage - a.coverage || a.name.localeCompare(b.name, 'hu'));
 }
 
 /** Upcoming meals of the active plan a recipe can be put into ("Betervezem"). */

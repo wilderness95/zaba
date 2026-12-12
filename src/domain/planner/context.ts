@@ -22,6 +22,7 @@ export const DEFAULT_WEIGHTS: PlannerWeights = {
   repeatConsecutive: 2500,
   repeatExtra: 2500,
   skip: 20000,
+  favorite: 2500,
   risk: 0.5,
 };
 
@@ -62,6 +63,7 @@ export interface PlannerContext {
   recipeById: Map<string, PlannerRecipe>;
   groupById: Map<string, string[]>;
   excluded: Set<string>;
+  favorites: Set<string>;
   /** Day index of the mid-period shopping trip, or null. */
   midShopDay: number | null;
   fixedBySlot: Map<number, FixedMeal>;
@@ -171,7 +173,9 @@ export function buildContext(input: PlanInput): PlannerContext {
 
   const equipment = new Set<string>(settings.equipment);
   const vegetarian = settings.diets.includes('vegetarian');
+  const disliked = new Set(settings.dislikedRecipes ?? []);
   const allowedRecipe = (r: PlannerRecipe) => {
+    if (disliked.has(r.id)) return false;
     if (!r.equipment.every((e) => equipment.has(e))) return false;
     if (vegetarian && !r.dietFlags.includes('vegetarian')) return false;
     if (r.activeMinutes > settings.cookingMinutesMax) return false;
@@ -205,6 +209,7 @@ export function buildContext(input: PlanInput): PlannerContext {
     recipeById,
     groupById,
     excluded,
+    favorites: new Set(settings.favoriteRecipes ?? []),
     midShopDay,
     fixedBySlot,
     blockedSlots,

@@ -28,7 +28,11 @@ export function MealListItem({ meal, right }: { meal: PlannedMealRow; right?: Re
       right={() => (
         <View style={styles.right}>
           {statusChip && (
-            <Tag tone="good" label={statusChip} />
+            <Tag
+              tone={meal.status === 'cooked' ? 'good' : 'neutral'}
+              icon={meal.status === 'cooked' ? 'check' : meal.status === 'skipped' ? 'close' : 'pot-steam-outline'}
+              label={statusChip}
+            />
           )}
           {right}
         </View>

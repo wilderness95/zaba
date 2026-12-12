@@ -49,6 +49,11 @@ A seed formátuma és a generáló prompt: `docs/seed-prompt.md`. Expo-specifiku
 - **Visszavonás:** az adatot módosító felhasználói műveleteket a `useFeedback().withUndo(üzenet, fn)` futtassa
   (`src/ui/Feedback.tsx`). Ez a terv-, bevásárlás- és készlettáblákról pillanatképet készít (`src/services/undo.ts`),
   majd `emitDataChanged()`-del frissíti a képernyőket. Megerősítő dialógus helyett ezt használd.
+- **Recept-preferenciák** (kedvenc / nem kért) és az `onboarded` jelző a beállítások JSON-jában vannak. A Beállítások
+  képernyő mentéskor ezeket a tárolt értékből veszi, hogy ne írja felül. A kedvenc a tervezőben bónusz (`favorite`
+  súly, csak az első főzésre), a nem kért recept kimarad a jelöltek közül.
+- **food_log:** minden felhasználás (főzés, „Elfogyott”) és kidobás ide kerül forintértékkel (`src/services/foodLog.ts`).
+  Ebből készül a Ma képernyő pazarlásmérlege. Kidobáshoz a `discardPantryItem`-et használd, ne a sima törlést.
 - **Téma:** a világos és a sötét téma a rendszert követi (`src/ui/theme.ts`). Színt ne írj be fixen, a `useTheme()`-ből vedd.
 
 ## Konvenciók

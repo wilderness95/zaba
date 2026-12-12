@@ -20,6 +20,7 @@ export default function RecipesScreen() {
   const [meal, setMeal] = useState<MealFilter>('all');
   const [vegOnly, setVegOnly] = useState(false);
   const [atHome, setAtHome] = useState(false);
+  const [favOnly, setFavOnly] = useState(false);
 
   const visible = useMemo(() => {
     const q = normalizeText(query);
@@ -28,9 +29,10 @@ export default function RecipesScreen() {
         (!q || normalizeText(r.name).includes(q) || r.tags.some((t) => normalizeText(t).includes(q))) &&
         (meal === 'all' || r.mealTypes.includes(meal)) &&
         (!vegOnly || r.vegetarian) &&
-        (!atHome || r.coverage >= 0.75),
+        (!atHome || r.coverage >= 0.75) &&
+        (!favOnly || r.pref === 'favorite'),
     );
-  }, [recipes, query, meal, vegOnly, atHome]);
+  }, [recipes, query, meal, vegOnly, atHome, favOnly]);
 
   return (
     <>
@@ -54,12 +56,15 @@ export default function RecipesScreen() {
               <Chip compact icon="fridge-outline" mode={atHome ? 'flat' : 'outlined'} selected={atHome} onPress={() => setAtHome((v) => !v)}>
                 Szinte minden itthon van
               </Chip>
+              <Chip compact icon="heart" mode={favOnly ? 'flat' : 'outlined'} selected={favOnly} onPress={() => setFavOnly((v) => !v)}>
+                Kedvencek
+              </Chip>
               <Chip compact icon="leaf" mode={vegOnly ? 'flat' : 'outlined'} selected={vegOnly} onPress={() => setVegOnly((v) => !v)}>
                 Vegetáriánus
               </Chip>
             </View>
             <Text variant="bodySmall" style={styles.muted}>
-              {visible.length} recept · elöl azok, amelyekhez a legtöbb minden megvan
+              {visible.length} recept · elöl a kedvencek, aztán amelyekhez a legtöbb minden megvan
             </Text>
           </View>
         }
@@ -67,7 +72,7 @@ export default function RecipesScreen() {
         renderItem={({ item: r }) => (
           <Pressable
             onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.recipeId } })}
-            style={({ pressed }) => [styles.card, { backgroundColor: pressed ? theme.colors.surfaceVariant : theme.colors.elevation.level1 }, !r.fitsSettings && styles.dim]}
+            style={({ pressed }) => [styles.card, { backgroundColor: pressed ? theme.colors.surfaceVariant : theme.colors.elevation.level1 }, (!r.fitsSettings || r.pref === 'disliked') && styles.dim]}
             accessibilityRole="button"
             accessibilityLabel={r.name}
           >
@@ -82,6 +87,8 @@ export default function RecipesScreen() {
                 tone={r.coverage >= 0.75 ? 'good' : r.coverage >= 0.4 ? 'warn' : 'neutral'}
                 label={`itthon: ${Math.round(r.coverage * 100)}%`}
               />
+              {r.pref === 'favorite' && <Tag icon="heart" tone="good" label="kedvenc" />}
+              {r.pref === 'disliked' && <Tag icon="thumb-down-outline" tone="bad" label="nem kérjük" />}
               {r.vegetarian && <Tag icon="leaf" label="vegetáriánus" />}
               {!r.fitsSettings && <Tag icon="cog-outline" tone="bad" label="nem illik a beállításokhoz" />}
             </View>

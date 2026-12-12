@@ -187,3 +187,19 @@ export const meta = sqliteTable('meta', {
   key: text('key').primaryKey(),
   value: text('value').notNull(),
 });
+
+/** What happened to food: used up (cooking, "elfogyott") or thrown away. Feeds the waste statistics. */
+export const foodLog = sqliteTable('food_log', {
+  id: text('id').primaryKey(),
+  date: text('date').notNull(),
+  kind: text('kind', { enum: ['used', 'wasted'] }).notNull(),
+  ingredientId: text('ingredient_id')
+    .notNull()
+    .references(() => ingredients.id),
+  /** In the ingredient's default unit. */
+  qty: real('qty').notNull(),
+  valueHuf: real('value_huf').notNull().default(0),
+  /** Used at most two days before it would have expired. */
+  rescued: integer('rescued', { mode: 'boolean' }).notNull().default(false),
+  ...timestamps,
+});

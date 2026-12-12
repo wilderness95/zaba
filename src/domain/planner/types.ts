@@ -97,6 +97,8 @@ export interface PlannerWeights {
   repeatExtra: number;
   /** An empty slot (no feasible recipe). */
   skip: number;
+  /** Reward for cooking a favourite recipe (per cooking, not for leftovers). */
+  favorite: number;
   /** Search heuristic: share of the value of lots that will expire within the plan. */
   risk: number;
 }

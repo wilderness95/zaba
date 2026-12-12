@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, Chip, HelperText, Snackbar, Switch, Text, TextInput, useTheme } from 'react-native-paper';
 
@@ -45,6 +46,25 @@ export default function SettingsScreen() {
   const [toleranceText, setToleranceText] = useState(formatNumber(s.kcalTolerance));
 
   const update = (patch: Partial<Settings>) => setS((prev) => ({ ...prev, ...patch }));
+
+  // The tab stays mounted: pick up changes made elsewhere (setup wizard) unless there are unsaved edits.
+  const sRef = useRef(s);
+  sRef.current = s;
+  const savedRef = useRef(saved);
+  savedRef.current = saved;
+  useFocusEffect(
+    useCallback(() => {
+      if (JSON.stringify(sRef.current) !== JSON.stringify(savedRef.current)) return;
+      const fresh = getSettings(db);
+      if (JSON.stringify(fresh) === JSON.stringify(savedRef.current)) return;
+      setSaved(fresh);
+      setS(fresh);
+      setRatioText(formatNumber(fresh.childPortionRatio));
+      setBudgetText(optText(fresh.weeklyBudgetHuf));
+      setKcalText(optText(fresh.kcalTarget));
+      setToleranceText(formatNumber(fresh.kcalTolerance));
+    }, [db]),
+  );
   const errors = useMemo(() => validateSettings(s), [s]);
   const parseErrors = {
     ratio: parseDecimal(ratioText) === null,
@@ -61,8 +81,12 @@ export default function SettingsScreen() {
 
   const save = () => {
     if (!valid) return;
-    saveSettings(db, s);
-    setSaved(s);
+    // Recipe ratings and the setup flag change elsewhere: keep their current stored value.
+    const current = getSettings(db);
+    const next = { ...s, favoriteRecipes: current.favoriteRecipes, dislikedRecipes: current.dislikedRecipes, onboarded: true };
+    saveSettings(db, next);
+    setSaved(next);
+    setS(next);
     setSnack(true);
   };
 
@@ -267,6 +291,24 @@ export default function SettingsScreen() {
               />
             </View>
           </Card.Content>
+        </Card>
+
+        <Card mode="outlined">
+          <Card.Title title="Receptek és kezdés" />
+          <Card.Content style={styles.gap}>
+            <Text variant="bodySmall" style={styles.muted}>
+              A recept oldalán a ♥ gombbal jelölheted a kedvenceket (gyakrabban kerülnek a tervbe), a 👎 gombbal pedig kizárhatod,
+              amit nem kértek.
+            </Text>
+          </Card.Content>
+          <Card.Actions>
+            <Button icon="restart" onPress={() => router.push('/welcome')}>
+              Kezdő beállítás
+            </Button>
+            <Button icon="book-open-page-variant-outline" onPress={() => router.push('/recipes')}>
+              Receptek
+            </Button>
+          </Card.Actions>
         </Card>
       </ScrollView>
 

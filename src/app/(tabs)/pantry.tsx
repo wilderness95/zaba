@@ -4,7 +4,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, FAB, Icon, IconButton, List, Menu, Searchbar, SegmentedButtons, Text, useTheme } from 'react-native-paper';
 
 import { getDb } from '@/db/client';
-import { deletePantryItem, listPantry, patchPantryItem, type PantryRow } from '@/db/repositories/pantryRepo';
+import { listPantry, patchPantryItem, type PantryRow } from '@/db/repositories/pantryRepo';
+import { discardPantryItem, consumePantryItem } from '@/services/foodLog';
 import { todayIso } from '@/domain/dates';
 import { effectiveExpiry, expiryStatus } from '@/domain/expiry';
 import { formatQty } from '@/domain/format';
@@ -80,15 +81,15 @@ export default function PantryScreen() {
               title="Felét felhasználtam"
               onPress={() =>
                 act(`${name}: ${formatQty(row.qty / 2, row.unit)} maradt.`, () =>
-                  patchPantryItem(db, row.id, { qty: Math.round((row.qty / 2) * 100) / 100, openedAt: row.openedAt ?? today }),
+                  consumePantryItem(db, row.id, 0.5, today),
                 )
               }
             />
             {!row.openedAt && (
               <Menu.Item leadingIcon="package-variant" title="Felbontottam" onPress={() => act(`${name} felbontva.`, () => patchPantryItem(db, row.id, { openedAt: today }))} />
             )}
-            <Menu.Item leadingIcon="check-all" title="Elfogyott" onPress={() => act(`${name} elfogyott.`, () => deletePantryItem(db, row.id))} />
-            <Menu.Item leadingIcon="delete-outline" title="Kidobtam" onPress={() => act(`${name} kidobva.`, () => deletePantryItem(db, row.id))} />
+            <Menu.Item leadingIcon="check-all" title="Elfogyott" onPress={() => act(`${name} elfogyott.`, () => consumePantryItem(db, row.id, 1, today))} />
+            <Menu.Item leadingIcon="delete-outline" title="Kidobtam" onPress={() => act(`${name} kidobva.`, () => discardPantryItem(db, row.id, today))} />
           </>
         )}
         {row.location !== 'freezer' && !row.level && (

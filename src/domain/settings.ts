@@ -18,6 +18,9 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultPlanDays: 7,
   minPlanDays: 2,
   midPeriodShopping: false,
+  favoriteRecipes: [],
+  dislikedRecipes: [],
+  onboarded: false,
 };
 
 /** Fills missing keys (e.g. settings saved by an older app version) with defaults. */

@@ -1,16 +1,20 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, Divider, Icon, IconButton, ProgressBar, Text, useTheme } from 'react-native-paper';
 
 import { getDb } from '@/db/client';
 import { listIngredients } from '@/db/repositories/ingredientRepo';
-import { deletePantryItem, listPantry } from '@/db/repositories/pantryRepo';
+import { listPantry } from '@/db/repositories/pantryRepo';
+import { discardPantryItem, foodStats } from '@/services/foodLog';
+import { formatHuf } from '@/domain/format';
 import { getActivePlan, listPlannedMeals, type PlannedMealRow } from '@/db/repositories/planRepo';
 import { addDays, formatShortDate, todayIso } from '@/domain/dates';
 import { effectiveExpiry, expiryLabel, expiryStatus } from '@/domain/expiry';
 import { formatQty } from '@/domain/format';
 import { replanFromToday } from '@/services/planService';
+import { setRecipePref } from '@/services/recipePrefs';
+import { getSettings } from '@/db/repositories/settingsRepo';
 import { useFeedback } from '@/ui/Feedback';
 import { MEAL_LABELS } from '@/ui/labels';
 import { MealActions } from '@/ui/MealActions';
@@ -28,7 +32,7 @@ function greeting(): string {
 export default function TodayScreen() {
   const db = getDb();
   const theme = useTheme();
-  const { withUndo } = useFeedback();
+  const { withUndo, notify } = useFeedback();
   const [replanning, setReplanning] = useState(false);
 
   const [data, reload] = useFocusData(() => {
@@ -46,12 +50,17 @@ export default function TodayScreen() {
       meals,
       names,
       pantryCount: pantry.length,
+      settings: getSettings(db),
+      stats: foodStats(db, addDays(today, -30)),
       expired: decorated.filter((x) => x.status === 'expired'),
       soon: decorated.filter((x) => x.status === 'today' || x.status === 'soon'),
     };
   });
   if (!data) return null;
-  const { today, plan, meals, names, pantryCount, expired, soon } = data;
+  const { today, plan, meals, names, pantryCount, expired, soon, settings, stats } = data;
+  // A brand-new household (nothing planned, nothing stored) starts with the setup wizard.
+  if (!settings.onboarded && !plan && pantryCount === 0) return <Redirect href="/welcome" />;
+  const rated = (recipeId: string) => settings.favoriteRecipes.includes(recipeId) || settings.dislikedRecipes.includes(recipeId);
 
   const tomorrow = addDays(today, 1);
   const todayMeals = meals.filter((m) => m.date === today);
@@ -130,7 +139,7 @@ export default function TodayScreen() {
                 <Button
                   compact
                   icon="delete-outline"
-                  onPress={() => withUndo(`${p.ingredientName} kidobva.`, () => deletePantryItem(db, p.id))}
+                  onPress={() => withUndo(`${p.ingredientName} kidobva.`, () => discardPantryItem(db, p.id, today))}
                 >
                   Kidobtam
                 </Button>
@@ -213,11 +222,81 @@ export default function TodayScreen() {
                 </View>
               )}
               {!finished && meal.details?.makesLeftover && <Text style={styles.muted}>Dupla adag: a fele egy későbbi étkezésre marad.</Text>}
+              {!finished && !meal.isLeftoverOf && (
+                <Button
+                  mode="contained-tonal"
+                  icon="chef-hat"
+                  style={styles.cookButton}
+                  onPress={() => router.push({ pathname: '/cook/[id]', params: { id: meal.recipeId, mealId: meal.id } })}
+                >
+                  Főző mód: lépésről lépésre
+                </Button>
+              )}
               <MealActions meal={meal} onChanged={reload} />
+              {meal.status === 'cooked' && !meal.isLeftoverOf && !rated(meal.recipeId) && (
+                <View style={styles.rateRow}>
+                  <Text variant="bodyMedium">Ízlett?</Text>
+                  <Button
+                    compact
+                    icon="heart-outline"
+                    onPress={() => {
+                      setRecipePref(db, meal.recipeId, 'favorite');
+                      notify('Szuper, a következő tervekbe gyakrabban beteszem.');
+                      reload();
+                    }}
+                  >
+                    Igen, kedvenc
+                  </Button>
+                  <Button
+                    compact
+                    icon="thumb-down-outline"
+                    onPress={() => {
+                      setRecipePref(db, meal.recipeId, 'disliked');
+                      notify('Rendben, a következő tervezéstől nem kerül bele.');
+                      reload();
+                    }}
+                  >
+                    Nem kérjük
+                  </Button>
+                </View>
+              )}
             </Card.Content>
           </Card>
         );
       })}
+
+      {stats.usedHuf + stats.wastedHuf > 0 && (
+        <Card mode="outlined">
+          <Card.Title
+            title="Pazarlásmérleg"
+            subtitle="Az elmúlt 30 nap"
+            left={(p) => <Icon {...p} source="leaf" color={theme.colors.primary} />}
+          />
+          <Card.Content style={styles.gap}>
+            {stats.usedShare !== null && (
+              <View style={styles.gap}>
+                <View style={styles.rowBetween}>
+                  <Text variant="bodyMedium">Felhasználva</Text>
+                  <Text variant="titleMedium" style={{ color: theme.colors.primary }}>
+                    {Math.round(stats.usedShare * 100)}%
+                  </Text>
+                </View>
+                <ProgressBar progress={stats.usedShare} />
+              </View>
+            )}
+            <View style={styles.statRow}>
+              <MiniStat icon="silverware-fork-knife" label="Elfőzve, elfogyott" value={formatHuf(stats.usedHuf)} />
+              <MiniStat icon="lifebuoy" label={`Megmentve az utolsó pillanatban (${stats.rescuedCount})`} value={formatHuf(stats.rescuedHuf)} good />
+              <MiniStat icon="delete-outline" label={`Kidobva (${stats.wastedCount})`} value={formatHuf(stats.wastedHuf)} bad={stats.wastedHuf > 0} />
+            </View>
+            {stats.topWasted.length > 0 && (
+              <Text variant="bodySmall" style={styles.muted}>
+                Ebből ment kárba a legtöbb: {stats.topWasted.map((w) => w.name).join(', ')}. Ebből érdemes kisebb kiszerelést venni, vagy hamarabb betervezni.
+              </Text>
+            )}
+          </Card.Content>
+        </Card>
+      )}
 
       {tomorrowMeals.length > 0 && (
         <View>
@@ -231,6 +310,22 @@ export default function TodayScreen() {
         </View>
       )}
     </ScrollView>
+  );
+}
+
+function MiniStat({ icon, label, value, good, bad }: { icon: string; label: string; value: string; good?: boolean; bad?: boolean }) {
+  const theme = useTheme();
+  const color = good ? theme.colors.primary : bad ? theme.colors.error : theme.colors.onSurface;
+  return (
+    <View style={styles.miniStat}>
+      <Icon source={icon} size={20} color={color} />
+      <Text variant="titleMedium" style={{ color }}>
+        {value}
+      </Text>
+      <Text variant="labelSmall" style={styles.muted}>
+        {label}
+      </Text>
+    </View>
   );
 }
 
@@ -251,6 +346,11 @@ function Step({ done, title, detail, onPress }: { done: boolean; title: string; 
 }
 
 const styles = StyleSheet.create({
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  statRow: { flexDirection: 'row', gap: 8 },
+  miniStat: { flex: 1, gap: 2 },
+  cookButton: { alignSelf: 'flex-start' },
+  rateRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 },
   container: { padding: 16, gap: 12, paddingBottom: 96, maxWidth: 720, width: '100%', alignSelf: 'center' },
   muted: { opacity: 0.7 },
   gap: { gap: 10 },

@@ -24,4 +24,10 @@ export interface Settings {
   minPlanDays: number;
   /** Allow a second shopping trip mid-period for plans of 6+ days. */
   midPeriodShopping: boolean;
+  /** Recipes the household likes: planned more often. */
+  favoriteRecipes: string[];
+  /** Recipes never to plan. */
+  dislikedRecipes: string[];
+  /** True once the first-run setup was completed or skipped. */
+  onboarded: boolean;
 }

@@ -8,6 +8,7 @@ import { addDays } from '@/domain/dates';
 import { effectiveExpiry } from '@/domain/expiry';
 import type { Unit } from '@/domain/types';
 import { convertQty } from '@/domain/units';
+import { isRescue, logFood } from './foodLog';
 
 const EPS = 1e-6;
 
@@ -39,6 +40,14 @@ export function deductFromPantry(db: Db, used: { ingredientId: string; qty: numb
         if (itemQty === null) continue;
         const take = Math.min(itemQty, remaining);
         remaining -= take;
+        logFood(tx, {
+          kind: 'used',
+          ingredientId: u.ingredientId,
+          qty: take,
+          unit: ing.defaultUnit,
+          date: today,
+          rescued: isRescue(effectiveExpiry(item, item.shelfLifeOpenedDays), today),
+        });
         const left = itemQty - take;
         if (left <= EPS) {
           tx.delete(pantryItems).where(eq(pantryItems.id, item.id)).run();
