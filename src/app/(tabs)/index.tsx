@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Card, Chip, Text } from 'react-native-paper';
+import { Button, Card, Chip, IconButton, Text } from 'react-native-paper';
 
 import { getDb } from '@/db/client';
 import { listIngredients } from '@/db/repositories/ingredientRepo';
@@ -79,8 +79,20 @@ export default function TodayScreen() {
       )}
 
       {todayMeals.map((meal) => (
-        <Card key={meal.id} mode="elevated" onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: meal.recipeId, mealId: meal.id } })}>
-          <Card.Title title={meal.recipeName} subtitle={describeMeal(meal)} subtitleNumberOfLines={2} />
+        <Card key={meal.id} mode="elevated">
+          <Card.Title
+            title={meal.recipeName}
+            subtitle={describeMeal(meal)}
+            subtitleNumberOfLines={2}
+            right={(props) => (
+              <IconButton
+                {...props}
+                icon="book-open-variant"
+                accessibilityLabel="Recept"
+                onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: meal.recipeId, mealId: meal.id } })}
+              />
+            )}
+          />
           <Card.Content style={styles.gap}>
             {!meal.isLeftoverOf && meal.details && (
               <View style={styles.chips}>

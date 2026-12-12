@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Banner, Card, FAB, List, SegmentedButtons, Text } from 'react-native-paper';
+import { Banner, Card, FAB, List, Portal, SegmentedButtons, Text } from 'react-native-paper';
 
 import { getDb } from '@/db/client';
 import { listPantry, type PantryRow } from '@/db/repositories/pantryRepo';
@@ -20,6 +20,17 @@ const LEVEL_LABELS = { ok: 'van', low: 'kevés', out: 'elfogyott' } as const;
 export default function PantryScreen() {
   const [rows] = useFocusData(() => listPantry(getDb()));
   const [filter, setFilter] = useState<Filter>('all');
+  const [fabOpen, setFabOpen] = useState(false);
+  const [isFocused, setIsFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => {
+        setIsFocused(false);
+        setFabOpen(false);
+      };
+    }, []),
+  );
   const today = todayIso();
 
   const decorated = useMemo(
@@ -94,7 +105,20 @@ export default function PantryScreen() {
           </List.Section>
         ))}
       </ScrollView>
-      <FAB icon="plus" style={styles.fab} onPress={() => router.push('/pantry/add')} accessibilityLabel="Új tétel" />
+      <Portal>
+        <FAB.Group
+          open={fabOpen}
+          visible={isFocused}
+          icon={fabOpen ? 'close' : 'plus'}
+          style={styles.fabGroup}
+          accessibilityLabel="Új tétel"
+          onStateChange={({ open }) => setFabOpen(open)}
+          actions={[
+            { icon: 'pencil-plus-outline', label: 'Kézzel', onPress: () => router.push('/pantry/add') },
+            { icon: 'text-box-plus-outline', label: 'Szövegből', onPress: () => router.push('/pantry/text') },
+          ]}
+        />
+      </Portal>
     </View>
   );
 }
@@ -106,9 +130,10 @@ function describe(row: PantryRow): string {
 }
 
 const styles = StyleSheet.create({
+  // Keeps the button above the tab bar (the group is rendered in a portal over the whole screen).
+  fabGroup: { paddingBottom: 56 },
   flex: { flex: 1 },
   container: { padding: 16, gap: 12, paddingBottom: 96, maxWidth: 720, width: '100%', alignSelf: 'center' },
   empty: { alignItems: 'center', padding: 32, gap: 4 },
   muted: { opacity: 0.7 },
-  fab: { position: 'absolute', right: 16, bottom: 16 },
 });

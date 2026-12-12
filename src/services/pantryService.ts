@@ -1,8 +1,10 @@
 import { eq } from 'drizzle-orm';
 
 import type { Db } from '@/db/client';
-import { listPantry } from '@/db/repositories/pantryRepo';
+import { newId } from '@/db/ids';
+import { listPantry, type PantryItemInput } from '@/db/repositories/pantryRepo';
 import { ingredients, pantryItems } from '@/db/schema';
+import { addDays } from '@/domain/dates';
 import { effectiveExpiry } from '@/domain/expiry';
 import type { Unit } from '@/domain/types';
 import { convertQty } from '@/domain/units';
@@ -45,4 +47,37 @@ export function deductFromPantry(db: Db, used: { ingredientId: string; qty: numb
       }
     }
   });
+}
+
+/** Pantry item for something just bought: expiry from the ingredient's shelf life, its usual storage. */
+export function freshPantryInput(
+  ing: { id: string; shelfLifeDays: number | null; storage: PantryItemInput['location'] },
+  qty: number,
+  unit: Unit,
+  today: string,
+  productId: string | null = null,
+): PantryItemInput {
+  return {
+    ingredientId: ing.id,
+    productId,
+    qty,
+    unit,
+    expiresAt: ing.shelfLifeDays && ing.shelfLifeDays < 3650 ? addDays(today, ing.shelfLifeDays) : null,
+    openedAt: null,
+    location: ing.storage,
+  };
+}
+
+export function addFreshItems(db: Db, rows: { ingredientId: string; qty: number; unit: Unit }[], today: string): number {
+  let count = 0;
+  db.transaction((tx) => {
+    for (const r of rows) {
+      const ing = tx.select().from(ingredients).where(eq(ingredients.id, r.ingredientId)).get();
+      if (!ing || !(r.qty > 0)) continue;
+      const input = freshPantryInput(ing, r.qty, r.unit, today);
+      tx.insert(pantryItems).values({ id: newId(), ...input, level: null }).run();
+      count++;
+    }
+  });
+  return count;
 }

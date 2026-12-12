@@ -17,7 +17,7 @@ import { buildContext } from '@/domain/planner/context';
 import { RuleBasedPlanner } from '@/domain/planner/RuleBasedPlanner';
 import type { MealPlanner } from '@/domain/planner/types';
 import { loadPlannerInput } from './plannerInput';
-import { deductFromPantry } from './pantryService';
+import { deductFromPantry, freshPantryInput } from './pantryService';
 
 /** The planner implementation in use (an AI planner can be swapped in here later). */
 export const planner: MealPlanner = new RuleBasedPlanner();
@@ -149,15 +149,8 @@ export function toggleShoppingItem(db: Db, item: ShoppingRow, checked: boolean):
   if (checked && !item.checked) {
     const ing = getIngredient(db, item.ingredientId);
     const today = todayIso();
-    const pantry = addPantryItem(db, {
-      ingredientId: item.ingredientId,
-      productId: item.productId,
-      qty: item.qty,
-      unit: item.unit,
-      expiresAt: ing?.shelfLifeDays && ing.shelfLifeDays < 3650 ? addDays(today, ing.shelfLifeDays) : null,
-      openedAt: null,
-      location: ing?.storage ?? 'fridge',
-    });
+    if (!ing) return;
+    const pantry = addPantryItem(db, freshPantryInput(ing, item.qty, item.unit, today, item.productId));
     updateShoppingItem(db, item.id, { checked: true, pantryItemId: pantry.id });
   } else if (!checked && item.checked) {
     if (item.pantryItemId && getPantryItem(db, item.pantryItemId)) deletePantryItem(db, item.pantryItemId);

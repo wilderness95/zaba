@@ -1,0 +1,64 @@
+import ingredientsJson from '../../../seed/ingredients.json';
+import { parseIngredientText, splitItems } from '../textParse';
+import type { ParseIngredient } from '../textParse';
+
+const items: ParseIngredient[] = (ingredientsJson as Record<string, unknown>[]).map((i) => ({
+  id: i.id as string,
+  name: i.name as string,
+  aliases: (i.aliases as string[]) ?? [],
+  defaultUnit: i.default_unit as ParseIngredient['defaultUnit'],
+  unitWeightG: (i.unit_weight_g as number | null) ?? null,
+  density: (i.density as number | null) ?? null,
+  typicalPackageQty: (i.typical_package_qty as number | null) ?? null,
+}));
+const byId = new Map(items.map((i) => [i.id, i]));
+
+function one(text: string) {
+  const [line] = parseIngredientText(text, items);
+  return line!;
+}
+
+describe('splitItems', () => {
+  it('splits on lines, commas and "és"', () => {
+    expect(splitItems('2 tojás, 1,5 l tej\nfél kg krumpli és egy hagyma')).toEqual(['2 tojás', '1,5 l tej', 'fél kg krumpli', 'egy hagyma']);
+  });
+});
+
+describe('parseIngredientText', () => {
+  it('parses numbers with units', () => {
+    expect(one('500 g csirkemell')).toMatchObject({ ingredientId: 'csirkemell', qty: 500, unit: 'g' });
+    expect(one('500g csirkemell')).toMatchObject({ ingredientId: 'csirkemell', qty: 500 });
+    expect(one('fél kg krumpli')).toMatchObject({ ingredientId: 'burgonya', qty: 500, unit: 'g' });
+    expect(one('másfél liter tej')).toMatchObject({ ingredientId: 'tej', qty: 1500, unit: 'ml' });
+    expect(one('20 dkg sajt')).toMatchObject({ ingredientId: 'trappista', qty: 200 });
+    expect(one('1,5 kg rizs')).toMatchObject({ ingredientId: 'rizs', qty: 1500 });
+  });
+
+  it('handles pieces and word numbers', () => {
+    expect(one('10 tojás')).toMatchObject({ ingredientId: 'tojas', qty: 10, unit: 'db' });
+    expect(one('három alma')).toMatchObject({ ingredientId: 'alma', qty: 3 });
+    expect(one('tojás 6')).toMatchObject({ ingredientId: 'tojas', qty: 6 });
+    expect(one('2x tortilla')).toMatchObject({ ingredientId: 'tortilla', qty: 2 });
+  });
+
+  it('treats packages and bare numbers of non-piece items as packages', () => {
+    const tejfol = byId.get('tejfol')!;
+    expect(one('2 csomag tejföl')).toMatchObject({ ingredientId: 'tejfol', qty: 2 * tejfol.typicalPackageQty! });
+    expect(one('2 tejföl')).toMatchObject({ ingredientId: 'tejfol', qty: 2 * tejfol.typicalPackageQty! });
+    expect(one('doboz tejföl')).toMatchObject({ ingredientId: 'tejfol', qty: tejfol.typicalPackageQty! });
+  });
+
+  it('guesses a default amount when none is given', () => {
+    expect(one('tejföl')).toMatchObject({ ingredientId: 'tejfol', qtyGuessed: true });
+    expect(one('hagyma')).toMatchObject({ ingredientId: 'voroshagyma', qty: 1, qtyGuessed: true });
+  });
+
+  it('matches accusative and extra words', () => {
+    expect(one('2 tejfölt')).toMatchObject({ ingredientId: 'tejfol' });
+    expect(one('1 l bio tej')).toMatchObject({ ingredientId: 'tej', qty: 1000 });
+  });
+
+  it('keeps unknown items for review', () => {
+    expect(one('2 db avokádó')).toMatchObject({ ingredientId: null, name: 'avokádó', qty: 2, unit: 'db' });
+  });
+});
